@@ -420,12 +420,17 @@ Release packaging (written 2026-12-15, tested locally, NOT yet run on GitHub):
   Not tested: a real GitHub release, a real audio session from the bundle, other distros.
 * To release: commit, then `git tag v$(./version.sh) && git push origin main --tags`
   (ask the owner first; a release is public).
-State at hand-off (2026-12-15): all work is committed locally; the last push to
-GitHub was before the installer. **Unpushed:** the installer, package build,
-release workflow, icon, manual install chapter and README install section.
-No release or tag exists. The owner has not yet said to push or publish
-v1.0.9 (it makes the download public); ask first. Tools used in this session
-that need no setup: `gh` (logged in as `branelectro`), `podman` (Ubuntu 22.04
+State at hand-off (2026-12-15): everything is pushed to GitHub and the tag `v1.0.9`
+was pushed at the owner's request (they asked to "push and publish release v1.0.9").
+The release workflow was still running when this was written (run id 49574345734;
+check with `gh run list --repo branelectro/portadaw`). **Still to do:** once it
+finishes, confirm the release has `install.sh`, the tarball and the checksum
+(`gh release view v1.0.9 --repo branelectro/portadaw`), then test the real command
+with a throwaway HOME (never the owner's real one):
+`HOME=$(mktemp -d) bash -c 'curl -fsSL https://github.com/branelectro/portadaw/releases/latest/download/install.sh | bash'`
+and tell the owner. If the workflow failed, read the log with `gh run view --log-failed`,
+fix, delete the tag and release if needed, and ask before re-tagging.
+Tools that need no setup: `gh` (logged in as `branelectro`), `podman` (Ubuntu 22.04
 container test; see the build script), `inkscape` (renders the icon).
 Remaining plan steps:
 1. Done: license GPL-3.0.
