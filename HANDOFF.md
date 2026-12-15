@@ -237,7 +237,9 @@ update the handoff with the landing page, can you also make a rule in the projec
   checked that nothing on the site blocks it: with a bingbot user agent the sitemap and
   `robots.txt` return 200 and `robots.txt` names the sitemap. Status may stay "Pending"
   for a day or two; if it says it cannot be fetched after that, look at the exact message.
-  Claude cannot see the dashboard, so whether it has been submitted rests on the owner.
+  **The owner reports it submitted `https://portadaw.app/sitemap.xml` in Bing (Dec 2026).**
+  Claude cannot see the dashboard, so that rests on the owner's word; the thing to
+  look for is status Success with 3 discovered URLs after a few days.
 * **Bing Webmaster Tools (owner to do; also feeds DuckDuckGo and others).** The menu
   names may have changed, so go by the intent:
   1. Open <https://www.bing.com/webmasters> and sign in with a Microsoft, Google or
