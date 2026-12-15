@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Download PORTADAW 414 MKII for Linux</title>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -63,9 +65,6 @@ tar -xzf portadaw414-linux-x86_64.tar.gz -C ~/.local/share/portadaw414 --strip-c
 <footer>
   <div class="wrap"><span>Made by Branelectro. Free software, GPL-3.0.</span><span><a href="https://buymeacoffee.com/branasaurus">Buy me a coffee</a> &middot; <a href="../">Back to the start</a></span></div>
 </footer>
-<script>
-document.querySelectorAll('pre button').forEach(function(b){b.onclick=function(){
-  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)})}})
-</script>
+<script src="copy.js"></script>
 </body>
 </html>

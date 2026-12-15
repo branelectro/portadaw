@@ -41,7 +41,7 @@ jobs:
           cp web/vendor/lame.min.js web/vendor/LAMEJS-LICENSE web/vendor/README.md site/app/vendor/
           cp LICENSE site/app/ 2>/dev/null || true
           cp landing/index.html landing/style.css landing/icon.svg landing/panel.png site/
-          cp landing/linux/index.html site/linux/
+          cp landing/linux/index.html landing/linux/copy.js site/linux/
           cp docs/INSTALL.md site/linux/INSTALL.txt
           cp "docs/PORTADAW 414 MKII Operation Manual.pdf" site/
           echo portadaw.app > site/CNAME

@@ -211,6 +211,13 @@ update the handoff with the landing page, can you also make a rule in the projec
 * The project is a local git repository (branch `main`, no remote). Commit each
   finished change once the tests pass. Publishing approved updates is a standing
   rule: see `CLAUDE.md` (push to GitHub, redeploy the site, tag a Linux release). `build/` and `docs/reference/` are deliberately ignored.
+* **Security hardening (Dec 2026):** every page has a Content-Security-Policy `<meta>`
+  tag (GitHub Pages cannot set headers). The app allows only its own files plus
+  `wasm-unsafe-eval` and inline styles; the landing pages allow only their own
+  files, so no inline scripts: the Linux page's Copy-button script lives in
+  `landing/linux/copy.js`. Anything new that loads from another site, or uses an
+  inline `<script>`, needs the policy changed. Device lists in the patch bay are
+  built with `setOptions()` (DOM calls), never `innerHTML`.
 
 ## 4. Scope
 

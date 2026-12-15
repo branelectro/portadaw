@@ -232,6 +232,11 @@ function hearHint(st) {
   hintAt = now; toast('The tape is playing but you won\'t hear it yet: ' + why.join(', ') + '.');
 }
 let toastTimer = 0;
+// Fills a <select> from [value, label] pairs using DOM calls only, so device names and ids are never parsed as HTML.
+function setOptions(sel, items) {
+  sel.replaceChildren(...items.map(([value, label]) => { const o = document.createElement('option'); o.value = String(value); o.textContent = String(label); return o; }));
+}
+
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6000); }
 
 const chName = n => `${n + 1}`;
@@ -298,7 +303,7 @@ async function openPatchBay() {
     let devs = { ins: [], outs: [] };
     try { devs = await listDevices(); } catch { /* no permission yet */ }
     const sel = (el, list, cur, none) => {
-      el.innerHTML = `<option value="">${none}</option>` + list.map(d => `<option value="${d.deviceId}">${(d.label || d.deviceId || 'default').replace(/</g, '&lt;')}</option>`).join('');
+      setOptions(el, [['', none], ...list.map(d => [d.deviceId, d.label || d.deviceId || 'default'])]);
       el.value = cur;
     };
     sel($('pbin'), devs.ins, setup.inDevice, source ? 'default input' : '— no input —');
@@ -307,7 +312,7 @@ async function openPatchBay() {
     const grid = $('pbgrid'); grid.innerHTML = '';
     const chSel = (map, idx, count) => {
       const s = document.createElement('select');
-      s.innerHTML = '<option value="-1">— not connected —</option>' + Array.from({ length: count }, (_, c) => `<option value="${c}">${c + 1}</option>`).join('');
+      setOptions(s, [[-1, '— not connected —'], ...Array.from({ length: count }, (_, c) => [c, c + 1])]);
       s.value = String(map[idx] < count ? map[idx] : -1);
       s.onchange = () => { map[idx] = +s.value; pushRoute(); };
       return s;
@@ -335,7 +340,7 @@ async function openPatchBay() {
 $('pbclose').onclick = e => { e.preventDefault(); $('pbdlg').close(); };
 
 function chOptions(sel, count, cur) {
-  sel.innerHTML = Array.from({ length: Math.max(count, 1) }, (_, c) => `<option value="${c}">${c + 1}</option>`).join('');
+  setOptions(sel, Array.from({ length: Math.max(count, 1) }, (_, c) => [c, c + 1]));
   sel.value = String(cur >= 0 && cur < count ? cur : 0);
 }
 function latencyText() {
