@@ -194,9 +194,221 @@ and on the browser download section, where it says browser version manual, can y
 update the handoff with the landing page, can you also make a rule in the project folder so that any model will know that after every official approved update of the app, a new version gets pushed out to the github and to the website so that it is always on the most current version?
 ~~~~
 
+~~~~text
+portadaw.app is a site that I own, and we have been building this site together in another session. Can you do a comprehensive security check of the website and check for obvious vulnerabilities as this site will be available live?
+~~~~
+
+~~~~text
+add the CSP meta tags and the createElement fix, also where do I update those 2fa settings in github?
+~~~~
+
+~~~~text
+how can I now make this findable? Should I post it somewhere? Is there a way to make it show up in google searches?
+~~~~
+
+~~~~text
+yes, add the SEO tags and sitemap, then push it all
+~~~~
+
+~~~~text
+can you double check the download version for any and all personal information that might lead back to me?
+~~~~
+
+~~~~text
+in the google search additions, where do I add the txt to my dns settings?
+~~~~
+
+~~~~text
+tag and release v1.0.13
+~~~~
+
+~~~~text
+yes, add the v1.0.13 line to the handoff
+~~~~
+
+~~~~text
+regenerate the PDFs with UTC dates
+~~~~
+
+~~~~text
+check whois privacy on portadaw.app
+~~~~
+
+~~~~text
+add a CAA record suggestion to the handoff
+~~~~
+
+~~~~text
+check whether the Google Search Console verification worked
+~~~~
+
+~~~~text
+submit the sitemap and request indexing
+~~~~
+
+~~~~text
+Invalid sitemap address
+Please enter a valid path to a sitemap in your site. I got that when trying to add sitemap.xml
+~~~~
+
+~~~~text
+ok done with all the indexing steps
+~~~~
+
+~~~~text
+add the Search Console line to the handoff, also can you make sure that search terms like "tascam" and "portastudio" turn up my page as well
+~~~~
+
+~~~~text
+rather than you writing my drafts, can you just give me a list of places to upload this to in a document or something that I can view at my leisure?
+~~~~
+
+~~~~text
+The preamps on the old portastudios are pretty well known and sort of beloved in a lo-fi sense, can you make sure that they react exactly like the preamps on the original unit? When they're pushed for instance they distort or color the sound in the same way?
+~~~~
+
+~~~~text
+pull the NJM2068 datasheet swing curves and model the clipping from those, in the future I may acquire an actual unit but for now we need to go off of anything we can source factually
+~~~~
+
+~~~~text
+yes please
+~~~~
+
+~~~~text
+can you launch it so I can test it
+~~~~
+
+~~~~text
+publish it
+~~~~
+
+~~~~text
+also on the website, I noticed the example image shows the version number, instead of having to update this every time you can remove it from the image itself so that it can remain a static image until any major gui changes occur. Just make the image say "portadaw 414mkII" and the actual app can show the version number
+~~~~
+
+~~~~text
+close the app window
+~~~~
+
+~~~~text
+add the NJM4565 stages to the handoff next steps
+~~~~
+
+~~~~text
+pull the NJM4565 lighter-load datasheet figure
+~~~~
+
+~~~~text
+what do you think? I'd like to keep it as circuit accurate as possible, but I don't want to mess anything up
+~~~~
+
+~~~~text
+apply it locally and launch it so I can try it
+~~~~
+
+~~~~text
+i accidentally closed it please run it again
+~~~~
+
+~~~~text
+I think it works, I'm not too familiar with the unit itself but it sounds good to me
+~~~~
+
+~~~~text
+publish it. also can we add a small disclaimer on the website that the browser version will have latency on monitoring, use the linux version for zero latency or something like that?
+~~~~
+
+~~~~text
+yes close it. So everything is uploaded and good to go now?
+~~~~
+
+~~~~text
+write the Bing Webmaster Tools steps into the handoff
+~~~~
+
+~~~~text
+everything else is confirmed security wise
+~~~~
+
+~~~~text
+go ahead and continue
+~~~~
+
+~~~~text
+give me the steps for the missing items
+~~~~
+
+~~~~text
+what does protect main mean?
+~~~~
+
+~~~~text
+I added the ruleset, can you re-check it?
+~~~~
+
+~~~~text
+I believe I did everything, check
+~~~~
+
+~~~~text
+I already did bing can you check
+~~~~
+
+~~~~text
+it's not listed in sitemaps
+~~~~
+
+~~~~text
+yes, add the Bing note to the handoff
+~~~~
+
+~~~~text
+I submitted the sitemap in Bing
+~~~~
+
+~~~~text
+add the sitemap submission to the handoff
+~~~~
+
+~~~~text
+can you make sure everything is updated in the handoff to continue with another model from here directly
+~~~~
+
 ---
 
 ## 3. Where things stand
+
+**Current state (end of the Dec 2026 session; re-check anything that may have moved):**
+* Everything is published; at the time of writing the working tree was clean and local
+  `main` equalled `origin/main`. Check with `git status -sb`, `./version.sh` and
+  `gh release list --limit 1`. Latest Linux release then: **v1.0.16**. The version is
+  automatic (`./version.sh`, see section 4), so it rises with each commit that touches
+  `src/`, `packaging/`, `Makefile` or `VERSION`.
+* Live: <https://portadaw.app> (landing), `/app/` (browser version), `/linux/` (download
+  page). Repo: <https://github.com/branelectro/portadaw> (public, GPL-3.0). `gh` is logged
+  in as `branelectro`. Push with
+  `git -c credential.helper='!gh auth git-credential' push origin main`.
+* Two products from one engine: the Linux app (`src/`, GTK + JACK) and the browser app
+  (`web/`, the same engine compiled to WebAssembly). `CLAUDE.md` is the standing rulebook
+  (what to run before publishing, how to publish, privacy rules). Read it first.
+* Before publishing run `make test`, `node web/test_wasm.mjs`, `node web/test_loopback.mjs`
+  (needs `sh web/build.sh`, which uses podman/docker) and, if the browser version changed,
+  `web/test_browser.mjs` (needs `playwright-core`: `npm i playwright-core` in a scratch
+  folder, then `NODE_PATH=<that>/node_modules CHROMIUM=/usr/bin/chromium-browser node
+  web/test_browser.mjs`). The Linux app needs dev packages that are not installed here:
+  use the no-root recipe in section 6.
+* **Known flake:** the Pages deploy sometimes fails with "No artifacts named github-pages
+  were found" although nothing is wrong. Start a fresh run with `gh workflow run pages.yml`
+  (wait a minute and repeat if it fails again); do not re-run the failed job. It took three
+  tries once.
+* Owner-side items are all reported done (2FA, WHOIS privacy, auto-renew, Search Console,
+  Bing). Verified by Claude from outside: branch ruleset, CAA record, Dependabot, TXT
+  record, certificate. What remains is promotion: the owner has a doc of places to post,
+  titled "Where to share PORTADAW 414 MKII", in their Claude Docs (private, so no link is
+  kept in this public file), and wanted a list, not drafts.
+* Nothing is waiting on the owner for a decision. Do not publish anything the owner has not
+  approved (they test the Linux app themselves first; launch it for them when asked).
 
 * The owner reported that recording did not work: every RECORD FUNCTION switch
   was on SAFE, so RECORD + PLAY only played (correct per the manual). A
@@ -204,13 +416,17 @@ update the handoff with the landing page, can you also make a rule in the projec
   interface is still unconfirmed.
 * The app is built and runs. After the first delivery the owner ran it and said
   it "looks phenomenal".
-* **Not yet confirmed by anyone:** how it sounds, preamp feel, overdub timing on
-  the real interface. The owner had not reported on these when this was written.
-  Ask before assuming they are fine.
+* **Not yet confirmed by anyone:** how it compares with a real 414 (nobody has one to
+  compare against), and overdub timing on the real interface. The owner tried the
+  preamp and mix-stage clipping changes in the Linux app (Dec 2026) and said it
+  "sounds good". Ask before assuming anything else is fine.
 * Engine tests and the off-screen UI test passed on the last change to the code.
-* The project is a local git repository (branch `main`, no remote). Commit each
-  finished change once the tests pass. Publishing approved updates is a standing
-  rule: see `CLAUDE.md` (push to GitHub, redeploy the site, tag a Linux release). `build/` and `docs/reference/` are deliberately ignored.
+* The project is a git repository (branch `main`, remote `origin` on GitHub, protected
+  by a ruleset that blocks deletion and force pushes). Commit each finished change once
+  the tests pass. Publishing approved updates is a standing rule: see `CLAUDE.md` (push to
+  GitHub, redeploy the site, tag a Linux release). `build/` and `docs/reference/` are
+  deliberately ignored; `web/portadaw.wasm`, `web/version.js` and `web/manual.pdf` are
+  build outputs.
 * **Security hardening (Dec 2026):** every page has a Content-Security-Policy `<meta>`
   tag (GitHub Pages cannot set headers). The app allows only its own files plus
   `wasm-unsafe-eval` and inline styles; the landing pages allow only their own
@@ -222,9 +438,7 @@ update the handoff with the landing page, can you also make a rule in the projec
   tags (preview image `landing/share.png`, 1200x630, the whole panel on the dark
   background) and JSON-LD `SoftwareApplication` data on the home page;
   `landing/sitemap.xml` and `landing/robots.txt` are copied to the site root by
-  `pages.yml`. New public pages must be added to the sitemap. Still to do by the
-  owner: verify `portadaw.app` in Google Search Console and Bing Webmaster Tools
-  (a DNS TXT record at the registrar), submit the sitemap, then post it around.
+  `pages.yml`. New public pages must be added to the sitemap.
   **Done by the owner (Dec 2026):** Google Search Console Domain property verified
   (TXT record in Porkbun DNS; keep it), sitemap `https://portadaw.app/sitemap.xml`
   submitted (a Domain property needs the full URL), indexing requested. Bing: the
@@ -240,8 +454,8 @@ update the handoff with the landing page, can you also make a rule in the projec
   **The owner reports it submitted `https://portadaw.app/sitemap.xml` in Bing (Dec 2026).**
   Claude cannot see the dashboard, so that rests on the owner's word; the thing to
   look for is status Success with 3 discovered URLs after a few days.
-* **Bing Webmaster Tools (owner to do; also feeds DuckDuckGo and others).** The menu
-  names may have changed, so go by the intent:
+* **Bing Webmaster Tools (owner reports done; also feeds DuckDuckGo and others).** Steps
+  kept in case it has to be redone. The menu names may have changed, so go by the intent:
   1. Open <https://www.bing.com/webmasters> and sign in with a Microsoft, Google or
      Facebook account.
   2. Easiest route: choose **Import** (from Google Search Console), allow access, pick
@@ -265,8 +479,8 @@ update the handoff with the landing page, can you also make a rule in the projec
   imply it is made or endorsed by TASCAM. Ranking for those brand names is not
   guaranteed (the brand's own pages and big sites dominate); the exact product name
   and long phrases such as "free software portastudio" are the realistic targets.
-* **Current Linux release: v1.0.13** (tagged and published Dec 2026, includes the CSP
-  and SEO changes). Its tarball was searched for the owner's name, username,
+* **Linux releases:** v1.0.13 (CSP and SEO changes) and later were published in Dec 2026
+  (see the current state block above for the latest). The v1.0.13 tarball was searched for the owner's name, username,
   email and home path and is clean; it is built on a GitHub runner, so files are
   owned by `runner`. DNS is hosted at Porkbun (the Search Console TXT record goes
   there). Before this, the latest release had fallen behind at v1.0.9, so tag a
@@ -275,7 +489,8 @@ update the handoff with the landing page, can you also make a rule in the projec
   the MIC/LINE preamp now clips asymmetrically (+3.8 V / -3.0 V) from the NJM2068
   datasheet's swing curve at the 414's 9 V supply, instead of a generic symmetric
   3.5 V, and the NJM4565 stages (EQ, buses, master, effects, monitor copies) clip at
-  +3.9 V / -3.2 V, the datasheet's RL = 400 ohm graph (+3.2 / -2.6) corrected to a light load (an estimate; v1.0.15 shipped the uncorrected 3.2 / 2.6, v1.0.16 onwards the corrected values) Evidence and what is
+  +3.9 V / -3.2 V, the datasheet's RL = 400 ohm graph (+3.2 / -2.6) corrected to a light load (an estimate; v1.0.15 shipped the uncorrected 3.2 / 2.6, v1.0.16 onwards the corrected
+  values). Evidence and what is
   still assumed (knee shape, the 400 ohm load, tape amps, guitar input, LA6515
   headphone amp) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
   follow only factually sourced data until they can measure a real unit.
@@ -291,8 +506,8 @@ update the handoff with the landing page, can you also make a rule in the projec
 * **Rebuilding the manuals:** run `TZ=UTC python3 docs/manual/make_manual.py` (and with
   `--browser`, then copy that PDF to `web/manual.pdf`). ReportLab stamps the local
   timezone into the PDF dates, which hints at the owner's location; UTC does not.
-* **Suggested, not done: a CAA DNS record** (owner adds it at Porkbun, DNS Records for
-  `portadaw.app`): type CAA, host blank (root), flag `0`, tag `issue`, value
+* **CAA DNS record (done; verified Dec 2026)** at Porkbun, DNS Records for
+  `portadaw.app`: type CAA, host blank (root), flag `0`, tag `issue`, value
   `letsencrypt.org`. It limits which certificate authorities may issue certificates
   for the domain; GitHub Pages uses Let's Encrypt, so the site is unaffected. Check
   it with `dig +short CAA portadaw.app`, and afterwards confirm the HTTPS
@@ -373,6 +588,17 @@ Change any of them if the owner asks.
    They were given a first-recording walkthrough.
 7. Owner said it looks phenomenal and asked for this document.
 8. Owner accepted the offer to set up git.
+9. Later sessions (not summarised one by one here; section 2 has the owner's words): app
+   renamed PORTADAW 414 MKII, Linux packaging and one-line installer, the browser version,
+   the landing page and website at portadaw.app, the publish-every-approved-update rule in
+   `CLAUDE.md`.
+10. Dec 2026 session: security review of the site (CSP on every page, DOM-built menus, nothing
+    sensitive found), privacy check of the Linux download and PDFs (UTC dates), SEO and
+    findability work (sitemap, Open Graph, structured data, the "software Portastudio"
+    wording), Search Console and Bing set up by the owner, a doc listing places to share
+    the app, preamp and mix-stage clipping modelled from the NJM2068 and NJM4565
+    datasheets (releases v1.0.13 to v1.0.16), versionless website images, a latency note
+    on the Browser card, and owner-side security hardening confirmed and verified.
 
 ## 6. Build, run, test
 
@@ -523,16 +749,16 @@ service manual is scanned images, so render pages to read them, for example
 
 ## 10b. Public release notes
 
-The owner will publish on GitHub (free, so a take-down risk is accepted; rename
-if it happens). They are creating the repo and will send its address. **Nothing
-has been published and no remote exists.**
+The owner publishes on GitHub (free, so a take-down risk is accepted; rename if it
+happens). The repo is <https://github.com/branelectro/portadaw>. **It has been published
+(Dec 2026): the text below is the history of how that was set up.**
 
 Done so far: history rewritten so every commit uses `branai@localhost`; the
 reference photo and personal details (home path, audio interface name) were
 removed from all history (photo is local-only, git-ignored); the manual has an
-install chapter; version is automatic (`./version.sh`, currently 1.0.7).
+install chapter; version is automatic (`./version.sh`, 1.0.7 when this was written; see section 3 for the current one).
 
-Release packaging (written 2026-12-15, tested locally, NOT yet run on GitHub):
+Release packaging (written 2026-12-15; it has since run on GitHub for every release):
 * `packaging/linux/build-bundle.sh` builds the download: on Ubuntu 22.04 it builds
   libsndfile 1.2.2 (the system one is too old for MP3), compiles the app, and
   uses linuxdeploy + its GTK plugin (both pinned by checksum) to collect GTK and
@@ -566,8 +792,7 @@ has `install.sh`, `portadaw414-linux-x86_64.tar.gz` (44 MB) and its `.sha256`. T
 real command was tested from GitHub with a throwaway HOME on Fedora: it installed,
 wrote the menu entry, and the installed copy rendered the panel. Not yet tested:
 a clean Ubuntu/Debian/Arch machine or VM, real audio from the bundle, and the
-owner's own menu. Two small HANDOFF-only commits may be unpushed; push them with
-the owner's OK. To publish a new version: commit, then
+owner's own menu. To publish a new version: commit, then
 `git tag -a v$(./version.sh) -m ... && git push origin main v$(./version.sh)`.
 Tools that need no setup: `gh` (logged in as `branelectro`), `podman` (Ubuntu 22.04
 container test; see the build script), `inkscape` (renders the icon).
@@ -737,7 +962,7 @@ Findings / next steps for the port:
   - The version shown is `./version.sh` at build time (`web/version.js`, written by
     `web/build.sh`, git-ignored). `version.sh` does not count changes under `web/`.
 * Not done: latency calibration by measurement, tape file import/export (backup and for the
-  Linux app), FLAC export, GitHub Pages deploy + PWA, touch/mobile layout, Firefox/Safari and
+  Linux app), FLAC export, PWA install, touch/mobile layout, Firefox/Safari and
   real-hardware testing (multi-channel interfaces, headphone output, mic latency, long takes).
 * Only headless Chromium has run the browser app; the owner has not yet tried it on a real machine.
 Original plan notes (still the design): Idea: a static web app on
@@ -831,8 +1056,8 @@ Owner bought `portadaw.app` (Porkbun) and asked for a simple, professional landi
   (done, HTTPS enforced). DNS at Porkbun: four A records to GitHub Pages
   (185.199.108-111.153) and `www` CNAME to `branelectro.github.io`.
 * Not checked: the live pages in other browsers or on a phone (only headless Chromium
-  screenshots). The Linux release on GitHub is `v1.0.9` while the app version is higher;
-  tag a new release per `CLAUDE.md` when the owner approves a Linux update.
+  screenshots). Tag a new Linux release per `CLAUDE.md` whenever the owner approves a
+  Linux change (the release had once fallen behind; check `gh release list`).
 
 ## 11. Keeping this file useful
 
