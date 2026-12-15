@@ -218,6 +218,13 @@ update the handoff with the landing page, can you also make a rule in the projec
   `landing/linux/copy.js`. Anything new that loads from another site, or uses an
   inline `<script>`, needs the policy changed. Device lists in the patch bay are
   built with `setOptions()` (DOM calls), never `innerHTML`.
+* **Findability (Dec 2026):** landing pages carry canonical, Open Graph, Twitter card
+  tags (preview image `landing/share.png`, 1200x630, the whole panel on the dark
+  background) and JSON-LD `SoftwareApplication` data on the home page;
+  `landing/sitemap.xml` and `landing/robots.txt` are copied to the site root by
+  `pages.yml`. New public pages must be added to the sitemap. Still to do by the
+  owner: verify `portadaw.app` in Google Search Console and Bing Webmaster Tools
+  (a DNS TXT record at the registrar), submit the sitemap, then post it around.
 
 ## 4. Scope
 
