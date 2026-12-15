@@ -153,16 +153,17 @@ int main() {
 
     std::printf("EQ, bus and master stages when pushed (NJM4565 output swing, datasheet graph)\n");
     {
-        check("swing limit, positive peak, V (datasheet graph, +/-4.5 V supply, RL 400 ohm)", kNjm4565SwingPos, 3.0, 3.4);
-        check("swing limit, negative peak, V (datasheet graph, +/-4.5 V supply, RL 400 ohm)", kNjm4565SwingNeg, 2.4, 2.8);
-        // Service manual: maximum output level +5 dBV (1.8 V rms). It has to fit inside the swing of the stage that delivers it.
+        check("swing limit, positive peak, V (datasheet graph at 400 ohm, corrected to a light load)", kNjm4565SwingPos, 3.7, 4.1);
+        check("swing limit, negative peak, V (datasheet graph at 400 ohm, corrected to a light load)", kNjm4565SwingNeg, 3.0, 3.4);
+        // Service manual: maximum output level +5 dBV (1.8 V rms). It has to fit inside the swing of the stage that delivers it;
+        // the load-corrected estimate gives it room to spare, the 400 ohm reading (2.6 V) had almost none.
         const double specPeak = dbToLin(5) * std::sqrt(2.0);
-        check("manual's maximum line level (+5 dBV) fits inside the weaker swing, headroom V", kNjm4565SwingNeg - specPeak, 0, 0.3);
+        check("manual's maximum line level (+5 dBV) fits inside the weaker swing, headroom V", kNjm4565SwingNeg - specPeak, 0, 1.0);
         check("nominal level (-10 dBV) passes untouched, V error", njm4565Clip(dbToLin(-10) * std::sqrt(2.0)) - dbToLin(-10) * std::sqrt(2.0), 0, 0);
         double pp = 0, pn = 0;
         for (int i = 0; i < 4800; ++i) { const double y = njm4565Clip(6.0 * std::sin(2 * kPi * i / 4800.0)); pp = std::max(pp, y); pn = std::max(pn, -y); }
-        check("driven hard: positive peak, V", pp, 3.0, 3.25);
-        check("driven hard: negative peak, V", pn, 2.4, 2.65);
+        check("driven hard: positive peak, V", pp, 3.7, 3.95);
+        check("driven hard: negative peak, V", pn, 3.0, 3.25);
     }
 
     std::printf("Tape (service manual 3-3)\n");

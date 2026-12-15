@@ -20,12 +20,13 @@ constexpr double kNjm2068SwingNeg = 3.0;
 // NJM4565 (EQ, bus, master and effects-bus amplifiers: U102, U151, U251, U152 on the
 // parts list). Its datasheet (Nisshinbo, Ver.20250306) plots "Maximum Output Voltage
 // Swing vs. Operating Voltage" only for RL = 400 ohm, a heavier load than any stage
-// here sees, so the real swing is probably somewhat larger. At +/-4.5 V the graph
-// reads +3.2 V and -2.6 V; these are used as they stand (a sourced, conservative
-// figure). The manual's maximum line level, +5 dBV (2.52 V peak), sits just inside
-// the -2.6 V side, which fits a stage rated at the onset of clipping.
-constexpr double kNjm4565SwingPos = 3.2;
-constexpr double kNjm4565SwingNeg = 2.6;
+// here sees. At +/-4.5 V that graph reads +3.2 V and -2.6 V. Correcting for the load
+// with the output resistance implied by the datasheet at +/-15 V (about 80 to 100 ohm,
+// from the VOM2 = 25 mA row and the swing-versus-load graph) gives about +3.9 V and
+// -3.2 V for the light loads these stages drive. This is an ESTIMATE, not a reading;
+// docs/MODEL.md has the working. The earlier, strictly read values were 3.2 / 2.6.
+constexpr double kNjm4565SwingPos = 3.9;
+constexpr double kNjm4565SwingNeg = 3.2;
 inline double njm4565Clip(double v) { return softClipAsym(v, kNjm4565SwingPos, kNjm4565SwingNeg); }
 
 // Non-inverting stage whose gain pot sits in the feedback loop:

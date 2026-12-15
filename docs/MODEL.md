@@ -104,14 +104,16 @@ read the same way as above:
 
 At +/-15 V the datasheet's table gives +/-14 V typ for RL >= 2k, so the 400 ohm load costs
 about 2 V there; at +/-4.5 V the load current is much smaller, so the cost is smaller. The
-figures are used as read (`kNjm4565SwingPos`/`Neg`), which makes them a conservative lower
-bound on the real swing. One cross-check: the manual's maximum output level, +5 dBV (2.52 V
-peak, p. 2), fits just inside the -2.6 V side. `make test` checks this.
+figures are the datasheet's own, but for a load none of these stages sees; see "Is there a
+lighter-load figure?" below for the correction that the code uses (`kNjm4565SwingPos`/`Neg`).
+One cross-check: the manual's maximum output level, +5 dBV (2.52 V peak, p. 2), fits inside
+both the 400 ohm reading (-2.6 V, with almost no room) and the corrected estimate (-3.2 V).
+`make test` checks it.
 
 Applied to: the channel EQ output, the bus summing amps, the master amps, the effects sends
-and the monitor chain's copies of the same stages. Effect to expect: running the master
-hot to the manual's maximum level now touches the knee (about 0.25 dB of compression on
-the negative peaks), and clipping is asymmetric like the preamp's.
+and the monitor chain's copies of the same stages. Effect to expect: clipping on these
+stages is asymmetric like the preamp's, and starts at about 3.9 V / 3.2 V. The manual's
+maximum line level (2.52 V peak) is below the knee (about 2.7 V on the weaker side).
 
 #### Is there a lighter-load figure? (checked, Dec 2026)
 No. Both datasheet revisions (Ver.2011-12-12 and Ver.20250306) plot swing against supply
@@ -125,13 +127,16 @@ roughly 80 to 100 ohm. Applying that to the +/-4.5 V reading (8 mA into 400 ohm)
 light-load swing of roughly **+3.9 V / -3.2 V** (about +3.8 to +4.0 and -3.1 to -3.4). That is an
 estimate built from two datasheet points, not a reading, so the code still uses the
 400 ohm values. The NJM2068's sourced figures at +/-4.5 V (+3.8 V / -3.0 V, RL = 2k) are in
-the same range, which makes the estimate plausible. Using it would make the 4565 stages
-clip about 0.6 V later on each side.
+the same range, which makes the estimate plausible.
+
+**Applied (Dec 2026, owner's choice):** the code uses +3.9 V / -3.2 V, clearly labelled as an
+estimate. The strictly read 400 ohm values (+3.2 V / -2.6 V) shipped in v1.0.15; to go back,
+set `kNjm4565SwingPos`/`Neg` in `src/circuits.h` to 3.2 and 2.6 and the test ranges with them.
 
 Still assumed, not sourced:
 * **The shape of the knee.** The graphs give the limits, not how the chips approach them.
   `softClip` keeps its earlier knee (linear to 85 % of the limit, then `tanh`).
-* **The 4565 limits are for a 400 ohm load** (see above), so probably a little low.
+* **The 4565 limits are an estimate** (400 ohm datasheet graph corrected to a light load, see above), good to roughly 0.1 to 0.2 V.
 * **Stages not covered:** the record/playback amps (tape side), the guitar input and the
   LA6515 headphone and MON OUT drivers still use the old symmetric 3.5 V. The line and
   monitor outputs also pass through DTC314TS emitter followers (Q151 to Q154) that are not
