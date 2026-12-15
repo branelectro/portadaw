@@ -31,7 +31,7 @@ let saveTimer = 0;
 const saveSetup = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { setup.ctl = Array.from(panel.ctl); setup.firstRun = false; localStorage.setItem(SETTINGS_KEY, JSON.stringify(setup)); }, 400); };
 
 // ---- state ---------------------------------------------------------------------------------
-let ctx, node, session, store, module, helpers, panel, stream, source, lastCap = 0, inputLatency = 0;
+let ctx, node, session, store, module, helpers, panel, stream, source, lastCap = 0, inputLatency = 0, groupId = '';
 const post = m => node && node.port.postMessage(m);
 
 const hooks = {
@@ -59,9 +59,12 @@ function pushRoute() {
 }
 function updateLatency() {
   if (!ctx || !node) return;
-  const frames = (ctx.baseLatency + (ctx.outputLatency || 0) + inputLatency) * ctx.sampleRate + setup.latencyOffsetMs * ctx.sampleRate / 1000;
+  const measured = setup.measured && setup.measured.key === routeKey() ? setup.measured.frames : null;
+  const estimate = (ctx.baseLatency + (ctx.outputLatency || 0) + inputLatency) * ctx.sampleRate;
+  const frames = (measured ?? estimate) + setup.latencyOffsetMs * ctx.sampleRate / 1000;
   post({ latency: Math.max(0, Math.round(frames)) });
 }
+const routeKey = () => `${setup.inDevice}|${setup.outDevice}|${ctx ? ctx.sampleRate : 0}`;
 async function listDevices() {
   const all = await navigator.mediaDevices.enumerateDevices();
   return { ins: all.filter(d => d.kind === 'audioinput'), outs: all.filter(d => d.kind === 'audiooutput') };
@@ -71,7 +74,8 @@ async function openInput(deviceId) {
   if (source) { source.disconnect(); stream.getTracks().forEach(t => t.stop()); source = stream = null; }
   stream = await navigator.mediaDevices.getUserMedia({ audio: {
     deviceId: deviceId ? { exact: deviceId } : undefined, channelCount: { ideal: BUS },
-    echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    latency: { ideal: 0 }, sampleRate: { ideal: ctx.sampleRate },      // small input buffer, and no resampling
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, voiceIsolation: false } });
   const track = stream.getAudioTracks()[0], s = track.getSettings();
   setup.inDevice = s.deviceId || deviceId || '';
   setup.inChannels = Math.min(s.channelCount || 1, BUS);
@@ -80,7 +84,19 @@ async function openInput(deviceId) {
   source.connect(node);
   // a freshly opened interface: its first channels go to MIC/LINE 1-4 unless already patched
   for (let i = 0; i < 4; i++) if (setup.inMap[i] < 0 || setup.inMap[i] >= setup.inChannels) setup.inMap[i] = i < setup.inChannels ? i : -1;
+  groupId = s.groupId || '';
   pushRoute(); updateLatency();
+  await pairOutput();
+}
+// Input and output on the same physical interface share one clock; with two different devices
+// the browser has to buffer extra audio to keep them in step. So follow the input's interface.
+async function pairOutput() {
+  if (!ctx.setSinkId || !groupId) return;
+  const { outs } = await listDevices();
+  const mate = outs.find(d => d.groupId === groupId && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  if (mate && mate.deviceId !== setup.outDevice) {
+    try { await openOutput(mate.deviceId); toast(`Output switched to ${mate.label || 'the same interface'}: using one device for in and out keeps the delay lowest.`); } catch { /* keep the current output */ }
+  }
 }
 async function openOutput(deviceId) {
   if (!ctx.setSinkId) throw new Error('This browser cannot choose an output device. Use the system sound settings.');
@@ -96,7 +112,7 @@ async function openOutput(deviceId) {
 async function start(useInput) {
   $('startbtn').disabled = $('startmic').disabled = true;
   try {
-    ctx = new AudioContext({ latencyHint: 'interactive' });
+    ctx = new AudioContext({ latencyHint: 0 });          // the smallest buffer the browser will give
     await ctx.audioWorklet.addModule('worklet.js');
     node = new AudioWorkletNode(ctx, 'portadaw', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: BUS, channelCountMode: 'explicit',
       channelInterpretation: 'discrete', outputChannelCount: [BUS], processorOptions: { module, cassette: 60 } });
@@ -293,12 +309,42 @@ async function openPatchBay() {
 }
 $('pbclose').onclick = e => { e.preventDefault(); $('pbdlg').close(); };
 
+function chOptions(sel, count, cur) {
+  sel.innerHTML = Array.from({ length: Math.max(count, 1) }, (_, c) => `<option value="${c}">${c + 1}</option>`).join('');
+  sel.value = String(cur >= 0 && cur < count ? cur : 0);
+}
+function latencyText() {
+  const ms = x => `${(x * 1000).toFixed(1)} ms`;
+  const m = setup.measured && setup.measured.key === routeKey() ? setup.measured : null;
+  return `Browser reports: output buffer ${ms(ctx.baseLatency)}, output device ${ms(ctx.outputLatency || 0)}, input device ${ms(inputLatency)} (about ${ms(ctx.baseLatency + (ctx.outputLatency || 0) + inputLatency)} in all). ` +
+    (m ? `Measured round trip: ${ms(m.frames / ctx.sampleRate)}, and overdubs use that.` : 'Not measured yet: overdubs use the browser\'s estimate, which is often too low.');
+}
 function openLatency() {
-  const total = ctx ? (ctx.baseLatency + (ctx.outputLatency || 0) + inputLatency) * 1000 : 0;
-  $('ltinfo').textContent = `The browser reports about ${total.toFixed(1)} ms of round-trip delay, and overdubs are shifted to match. If new takes still land late, raise this; if early, lower it.`;
+  $('ltinfo').textContent = latencyText();
   $('ltms').value = setup.latencyOffsetMs;
+  chOptions($('ltout'), setup.outChannels, setup.outMap[4]);
+  chOptions($('ltin'), setup.inChannels, setup.inMap[0]);
+  $('ltresult').textContent = '';
   $('ltdlg').showModal();
 }
+$('ltmeasure').onclick = () => {
+  if (!source) { $('ltresult').textContent = 'Open an audio input first (PATCH BAY).'; return; }
+  post({ send: 0 });
+  $('ltmeasure').disabled = true; $('ltresult').textContent = 'Measuring…';
+  const done = ({ data }) => {
+    if (!data.measured) return;
+    node.port.removeEventListener('message', done); $('ltmeasure').disabled = false;
+    const r = data.measured;
+    if (r.error) { $('ltresult').textContent = r.error; return; }
+    setup.measured = { key: routeKey(), frames: r.frames };
+    updateLatency(); saveSetup();
+    $('ltresult').textContent = `Round trip ${(r.frames / ctx.sampleRate * 1000).toFixed(1)} ms (${r.heard} of ${r.sent} clicks heard, spread ${(r.spread / ctx.sampleRate * 1000).toFixed(1)} ms).`;
+    $('ltinfo').textContent = latencyText();
+  };
+  node.port.addEventListener('message', done);
+  post({ measure: { outCh: +$('ltout').value, inCh: +$('ltin').value } });
+};
+$('ltclear').onclick = () => { setup.measured = null; updateLatency(); saveSetup(); $('ltinfo').textContent = latencyText(); $('ltresult').textContent = 'Measurement cleared.'; };
 $('ltok').onclick = () => { setup.latencyOffsetMs = +$('ltms').value || 0; updateLatency(); saveSetup(); };
 $('ltcancel').onclick = e => { e.preventDefault(); $('ltdlg').close(); };
 

@@ -64,8 +64,14 @@
  There is no phantom power, as on the original. Browsers may limit how many channels an interface shows.</p>
  <p><button id="pbclose">Close</button></p></form></dialog>
 
-<dialog id="ltdlg"><form method="dialog"><h3>Overdub timing</h3>
- <p id="ltinfo"></p><label>Extra offset (ms) <input id="ltms" type="number" step="0.5" min="-50" max="200"></label>
+<dialog id="ltdlg"><form method="dialog"><h3>Overdub timing and delay</h3>
+ <p id="ltinfo"></p>
+ <p class="note">To measure the real round trip, connect an output of your interface to one of its inputs with a cable
+ (or hold the microphone next to a speaker) and turn the volume down: it sends a few short clicks.</p>
+ <label>Click out of output channel <select id="ltout"></select> and listen on input channel <select id="ltin"></select></label>
+ <p><button id="ltmeasure" type="button">Measure round trip</button> <button id="ltclear" type="button">Clear measurement</button></p>
+ <p class="note" id="ltresult"></p>
+ <label>Extra offset (ms) <input id="ltms" type="number" step="0.5" min="-50" max="200"></label>
  <p><button id="ltok" value="ok">OK</button> <button id="ltcancel">Cancel</button></p></form></dialog>
 
 <dialog id="tapesdlg"><form method="dialog"><h3>Saved tapes</h3><div id="tapelist"></div><p class="note" id="tapesinfo"></p>

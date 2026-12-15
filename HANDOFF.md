@@ -534,11 +534,26 @@ Findings / next steps for the port:
     (Chrome); PHONES L/R default to outputs 1-2. Channel counts are what the browser reports.
   - Menus: Tape (new C-46/60/90, insert saved, label, record-protect tabs, eject) and Setup
     (patch bay, overdub timing, test tone into MIC/LINE 1, zero controls, quick guide).
-  - Overdub timing: `pd_latency` is now set from `baseLatency + outputLatency + input track
-    latency + user offset`; there is NO measured loopback calibration yet.
+  - Delay (owner reported the first version "really bad"): the engine itself adds under 1 ms
+    (half-band filters, 63 taps at 2x = ~0.65 ms in and out); the delay is the browser's audio
+    path. Changes made: `AudioContext({latencyHint: 0})` (Chromium 159 base latency 2.7 ms vs
+    10.7 ms for 'interactive'); input requested with `latency: 0`, `sampleRate` = the context's
+    (no resampling), voice processing off; the output follows the input's interface by
+    `groupId` (one device = one clock, no extra drift buffering; a toast says so); and
+    `web/loopback.js` measures the true round trip (click out of one output channel, heard on
+    one input channel: cable loopback or speaker-to-mic) inside the worklet, in frames. The
+    result (stored per input|output|rate in `setup.measured`) is what `pd_latency` uses for
+    overdub alignment instead of the browser's estimate, plus the user's extra offset. The
+    Setup > Overdub timing dialog shows the browser's figures and runs the measurement.
+    `web/test_loopback.mjs` checks the measurement against simulated delays (exact to a frame).
+    Still true: input capture through `getUserMedia` is the biggest part and cannot be made
+    much smaller from a web page; the real numbers on the owner's machine are not known yet
+    (ask for the Overdub timing readout and OS/interface). Direct monitoring on the interface
+    avoids the delay for what you hear while recording; the app aligns the take either way.
+    The Linux app (PipeWire/JACK) is the low-latency option.
   - Tests: `web/test_browser.mjs` now drives the real panel (mouse drag/scroll/double-click,
     switches, keys, menus, patch bay, record, reload, restore, playback, all export formats,
-    tape menu). 40 checks pass in headless Chromium. Note it needs ~150 ms between key clicks
+    tape menu). 45 checks pass in headless Chromium (with Chromium's fake audio device). Note it needs ~150 ms between key clicks
     (status feed is 40 Hz); a human is never that fast.
   - The version shown is `./version.sh` at build time (`web/version.js`, written by
     `web/build.sh`, git-ignored). `version.sh` does not count changes under `web/`.

@@ -32,7 +32,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const profile = await mkdtemp(join(tmpdir(), 'pd-profile-'));
 const ctx = await chromium.launchPersistentContext(profile, {
   executablePath: process.env.CHROMIUM || '/usr/bin/chromium-browser', headless: true, viewport: { width: 1424, height: 990 },
-  args: ['--autoplay-policy=no-user-gesture-required', '--no-sandbox'],
+  args: ['--autoplay-policy=no-user-gesture-required', '--no-sandbox', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 });
 const errors = [];
 let page;
@@ -195,6 +195,24 @@ check('both tapes are listed', (await page.locator('#tapelist .trow').count()) =
 await page.locator('#tapelist .trow', { hasText: 'C-60' }).locator('text=Insert').click();
 await page.waitForFunction(id => window.portadaw.session.id === id, id1);
 check('inserting the first tape back works', (await page.evaluate(() => window.portadawPanel.tape.type)) === 60);
+
+console.log('Delay');
+check('the audio context asks for the smallest buffer, ms', (await page.evaluate(() => window.portadaw.ctx.baseLatency)) < 0.006,
+  (await page.evaluate(() => window.portadaw.ctx.baseLatency * 1000)).toFixed(1));
+await click(KIND.BUTTON, 1);                                          // PATCH BAY -> open the (fake) input
+await page.waitForSelector('#pbdlg[open]');
+await page.click('#pbuse');
+await page.waitForFunction(() => window.portadaw.setup.inChannels > 0, null, { timeout: 10000 });
+check('an input opens with the low-latency request', (await page.evaluate(() => window.portadaw.setup.inChannels)) >= 1);
+await page.click('#pbclose');
+await page.click('#menu-setup'); await page.click('.menu >> text=Overdub timing');
+await page.waitForSelector('#ltdlg[open]');
+check('the timing dialog shows the browser figures', (await page.textContent('#ltinfo')).includes('output buffer'));
+await page.click('#ltmeasure');
+await page.waitForFunction(() => !document.getElementById('ltresult').textContent.startsWith('Measuring'), null, { timeout: 20000 });
+const res = await page.textContent('#ltresult');
+check('the measurement runs and reports back', res.length > 10 && !res.startsWith('Measuring'), res.slice(0, 70));
+await page.click('#ltcancel');
 
 check('no errors on the page', errors.length === 0, errors.join(' | '));
 await ctx.close(); server.close();

@@ -1,3 +1,4 @@
+import { LoopbackMeter } from './loopback.js';
 import { createEngine, chCtl, CH, G, IN, OUT, VOLTS } from './engine-host.js';
 
 class PortadawProcessor extends AudioWorkletProcessor {
@@ -6,6 +7,7 @@ class PortadawProcessor extends AudioWorkletProcessor {
     const { module, cassette } = options.processorOptions;
     this.e = createEngine(module, sampleRate, cassette || 60);
     this.lastSend = 0; this.lastState = '';
+    this.meter = new LoopbackMeter();
     this.cap = { blocks: [], frames: 0, prev: 0, cur: null, fill: 0 };      // last playback pass, LINE OUT
     this.tone = false; this.phase = 0; this.count = 0;
     // jack routing: inMap[jack] / outMap[jack] = channel of the input / output bus, or -1
@@ -16,6 +18,7 @@ class PortadawProcessor extends AudioWorkletProcessor {
       else if (m.tone !== undefined) { this.tone = m.tone; this.applyRoute(); }
       else if (m.route) { this.route = m.route; this.applyRoute(); }
       else if (m.tapeProtect !== undefined) this.e.raw.pd_tape_protect(m.tapeProtect ? 1 : 0);
+      else if (m.measure) this.meter.start({ ...m.measure, rate: sampleRate });
       else if (m.latency !== undefined) this.e.latency(m.latency);
       else if (m.tapeNew !== undefined) this.e.raw.pd_tape_new(m.tapeNew);
       else if (m.tapeLoadChunk) this.loadChunk(m.tapeLoadChunk);
@@ -94,6 +97,7 @@ class PortadawProcessor extends AudioWorkletProcessor {
     this.phase += n;
     this.e.process(n);
     this.captureBlock(n);
+    if (this.meter.active) { const res = this.meter.process(inputs[0] || [], out, n); if (res) this.port.postMessage({ measured: res }); }
     for (let o = 0; o < 9; o++) {
       const ch = r.outMap[o];
       if (ch < 0 || !out[ch]) continue;
