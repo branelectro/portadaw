@@ -2,6 +2,13 @@
 
 A software 4-track cassette recorder for Linux. Personal project.
 
+## Try it in your browser
+
+Nothing to install: **https://branelectro.github.io/portadaw/**. Use a recent
+Chrome or Edge. Tapes are kept in your browser's storage, and EJECT mixes down
+to WAV or MP3. It is a work in progress, so the Linux app below is still the
+complete version.
+
 ## Install
 
 Linux, 64-bit (Ubuntu 22.04, Debian 12, Fedora 36 or newer, or similar), with
