@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds docs/Portastudio 414 Operation Manual.pdf.
+"""Builds docs/PortaDAW 414 MKII Operation Manual.pdf.
 
 Needs reportlab, Pillow, the URW base35 fonts and a built app (for the panel
 pictures).  Run:  python3 docs/manual/make_manual.py
@@ -10,7 +10,7 @@ import struct
 import subprocess
 import tempfile
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageOps
+from PIL import Image, ImageEnhance, ImageOps
 from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_JUSTIFY
 from reportlab.lib.styles import ParagraphStyle
@@ -22,7 +22,7 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame,
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "docs", "Portastudio 414 Operation Manual.pdf")
+OUT = os.path.join(ROOT, "docs", "PortaDAW 414 MKII Operation Manual.pdf")
 TMP = tempfile.mkdtemp(prefix="p414-manual-")
 
 PAGE = (516, 729)
@@ -210,11 +210,8 @@ class Draw(Flowable):
 # --------------------------------------------------------------- pictures ----
 def panel_image():
     shot = os.path.join(TMP, "panel.png")
-    subprocess.run([os.path.join(ROOT, "build", "portastudio414"), "--screenshot", shot], check=True)
+    subprocess.run([os.path.join(ROOT, "build", "portadaw414"), "--screenshot", shot, "--no-version"], check=True)
     im = Image.open(shot).convert("RGB")
-    d = ImageDraw.Draw(im)
-    # Leave the maker's wordmark off the illustration.
-    d.rectangle([1205, 74, 1375, 122], fill=im.getpixel((1200, 100)))
     g = ImageEnhance.Contrast(ImageOps.grayscale(im)).enhance(1.12)
     g = ImageOps.colorize(g, black="#171a22", white="#f6f0de", mid="#77808c")
     return g
@@ -301,7 +298,7 @@ def arrow(c, *pts, dash=False):
 def draw_system(c, w, h):
     block(c, 0, h - 30, w * .3, 26, "MICS &\nINSTRUMENTS")
     block(c, 0, 8, w * .3, 26, "AUDIO\nINTERFACE IN")
-    block(c, w * .39, h / 2 - 26, w * .24, 52, "PORTASTUDIO 414\nMIXER +\n4-TRACK", NAVY, 7.5)
+    block(c, w * .39, h / 2 - 26, w * .24, 52, "PORTADAW 414\nMIXER +\n4-TRACK", NAVY, 7.5)
     block(c, w * .72, h - 30, w * .28, 26, "HEADPHONES /\nSPEAKERS")
     block(c, w * .72, 8, w * .28, 26, "EXPORTED\nSTEREO FILE")
     arrow(c, (w * .15, h - 30), (w * .15, 34))
@@ -515,12 +512,17 @@ def on_cover(c, doc):
         c.rect(0, h - 150 - i * 17, w, 12, stroke=0, fill=1)
     c.setFillColor(INK)
     c.setFont(HEAD, 40)
-    c.drawString(38, h - 66, "PORTASTUDIO")
+    c.drawString(38, h - 66, "PortaDAW")
+    c.setFont(HEAD, 17)
+    c.drawRightString(w - 38, h - 52, "BRANELECTRO")
+    c.setFont(HEAD, 40)
     c.setFont(HEAD, 76)
     c.drawString(36, h - 134, "414")
+    c.setFont(HEAD, 24)
+    c.drawString(194, h - 90, "MKII")
     c.setFont(CONDB, 13)
     c.drawString(194, h - 106, "SOFTWARE 4-TRACK CASSETTE RECORDER")
-    c.drawString(194, h - 123, "FOR LINUX  •  MkII PANEL")
+    c.drawString(194, h - 123, "FOR LINUX")
     img = ImageReader(PANEL)
     pw = w - 64
     ph = pw * PANEL.height / PANEL.width
@@ -536,7 +538,6 @@ def on_cover(c, doc):
     c.setFillColor(INK)
     c.setFont(COND, 8.5)
     c.drawString(38, 62, "Please read this manual before recording your first hit, and keep it near the machine.")
-    c.drawString(38, 50, "An unofficial, fan-made manual for a personal software project. Not made, approved or endorsed by TASCAM or TEAC.")
     c.drawRightString(w - 38, 28, "EDITION 1  •  DECEMBER 2026")
 
 
@@ -550,7 +551,7 @@ def on_page(c, doc):
     c.setFillColor(INK)
     c.rect(36, h - 34, w - 72, 0.8, stroke=0, fill=1)
     c.setFont(CONDB, 7.5)
-    c.drawString(36, h - 30, "PORTASTUDIO 414")
+    c.drawString(36, h - 30, "BRANELECTRO  PortaDAW 414 MKII")
     c.drawRightString(w - 36, h - 30, getattr(doc, "running", "").upper())
     c.setFont(HEAD, 11)
     (c.drawRightString if odd else c.drawString)(w - 36 if odd else 36, 24, str(doc.page))
@@ -599,8 +600,8 @@ def on_foldout(c, doc):
 
 class Manual(BaseDocTemplate):
     def __init__(self, path):
-        super().__init__(path, pagesize=PAGE, title="Portastudio 414 Operation Manual",
-                         author="Portastudio 414 project", subject="How to use the software 4-track")
+        super().__init__(path, pagesize=PAGE, title="PortaDAW 414 MKII Operation Manual",
+                         author="BRANELECTRO", subject="How to use the software 4-track")
         w, h = PAGE
         cw = (w - 72 - 18) / 2
         two = [Frame(36, 44, cw, h - 90, 0, 0, 0, 0, id="l"), Frame(36 + cw + 18, 44, cw, h - 90, 0, 0, 0, 0, id="r")]
@@ -635,14 +636,14 @@ def story():
 
     # ---- before you begin
     s += [P("BEFORE YOU BEGIN", h1), Rule()]
-    s += [P("Thank you for choosing the Portastudio 414. Please take a moment with these points before you switch on.")]
+    s += [P("Thank you for choosing the BRANELECTRO PortaDAW 414 MKII. Please take a moment with these points before you switch on.")]
     s += [P("Look after your ears", h2)]
     s += bullets("Turn MONITOR fully down before you put headphones on or change a patch, then bring it up slowly.",
                  "A microphone near open speakers will howl. Record with headphones.")
     s += [P("Look after your equipment", h2)]
     s += bullets("Turn your interface’s own gain down before plugging anything in.",
                  "There is <b>no phantom power</b>. A condenser microphone needs power from the interface or a separate supply.",
-                 "Turn off the interface’s direct monitoring unless you want to hear the clean input beside the Portastudio.")
+                 "Turn off the interface’s direct monitoring unless you want to hear the clean input beside the PortaDAW.")
     s += [P("Look after your recordings", h2)]
     s += bullets("Recording erases what was on the track. There is no undo, exactly as on tape.",
                  "Your cassettes are files on your computer. Back them up.")
@@ -650,10 +651,6 @@ def story():
           P("Names in capitals, such as RECORD FUNCTION or PAN, are controls and jacks on the panel. "
             "Names joined by &gt;, such as <b>Tape &gt; Label / save tape as…</b>, are menus in the window’s title bar. "
             "Keys on your computer keyboard are written as “the R key”.")]
-    s += [P("Unofficial manual", h2),
-          P("This is an original manual for a personal software recreation of the Portastudio 414 MkII. "
-            "It is not a TASCAM publication, and neither the software nor this book is approved by TASCAM or TEAC.")]
-
     # ---- contents
     s += [NextPageTemplate("one"), PageBreak(), P("CONTENTS", h1), Rule()]
     toc = TableOfContents()
@@ -662,13 +659,13 @@ def story():
         ParagraphStyle("t1", fontName=COND, fontSize=8.4, leading=9.6, leftIndent=16, textColor=INK),
     ]
     toc.dotsMinLevel = 0
-    s += [toc, NextPageTemplate("two")]
+    s += [toc, NextPageTemplate("two"), PageBreak()]
 
     # ---- 1 welcome
     s += chapter("Welcome", newpage=False)
-    s += [P("The Portastudio 414 is a complete little studio in one box: an eight-input mixer joined to a four-track "
+    s += [P("The PortaDAW 414 MKII is a complete little studio in one box: an eight-input mixer joined to a four-track "
             "cassette recorder. This edition lives inside your Linux computer. The knobs, switches and sliders do the "
-            "jobs they do on the hardware, the tape hisses, wobbles and saturates, and your audio interface supplies the sockets.")]
+            "jobs you would expect of a cassette 4-track, the tape hisses, wobbles and saturates, and your audio interface supplies the sockets.")]
     s += [sub("The recording system"), P("Besides this program you will need:")]
     s += bullets("a Linux computer with PipeWire (with JACK support) or a JACK server;",
                  "an audio interface (a built-in sound card will work, with more delay);",
@@ -685,7 +682,7 @@ def story():
     # ---- 2 setting up
     s += chapter("Setting Up", newpage=False)
     s += [sub("Starting the program")]
-    s += [P("From the project folder, type <b>./build/portastudio414</b>. To add it to your application menu, type "
+    s += [P("From the project folder, type <b>./build/portadaw414</b>. To add it to your application menu, type "
             "<b>./build.sh --install</b>. That command also names any packages you are missing. Only one copy runs at a time.")]
     s += [sub("Plugging in")]
     s += [P("Every jack on the panel is a real connection point. <b>Click a jack</b> and choose a channel from any audio "
@@ -756,7 +753,7 @@ def story():
     s += bullets("A tape is saved by itself each time the transport stops, and when you quit. The last one used is back in the deck next time.",
                  "<b>Tape &gt; Label / save tape as…</b> gives it a name. You then work on the new copy and the old file stays as it was: a handy safety copy.",
                  "<b>Tape &gt; Insert a saved tape…</b> loads another cassette.",
-                 "Tapes are kept in <i>Documents/Portastudio Tapes</i> as .p414 files, about 46 MB for each recorded minute.")
+                 "Tapes are kept in <i>Documents/PortaDAW Tapes</i> as .p414 files, about 46 MB for each recorded minute.")
     s += [sub("Record protection")]
     s += [P("To protect a finished master, choose <b>Tape &gt; Punch out / cover the record-protect tabs</b>. "
             "With the tabs out, RECORD and PLAY together just play. Choose it again to cover the holes.")]
@@ -830,7 +827,7 @@ def story():
           item(40, "F FWD", "Winds forward."),
           item(41, "STOP", "Stops the tape and ends recording."),
           item(42, "PAUSE", "Holds the tape where it is. Press again to carry on with what you were doing, including recording."),
-          item(43, "EJECT / export", "An added key: makes your stereo recording, or changes tape. The hardware has no such key.")]
+          item(43, "EJECT / export", "An added key: makes your stereo recording, or changes tape.")]
     s += [NOTE("RECORD followed by PLAY records only if at least one RECORD FUNCTION switch is off SAFE. Otherwise the "
                "tape just plays and the panel says <b>No track armed</b>.")]
 
@@ -909,7 +906,7 @@ def story():
             "peak raised to -1 dBFS, press <b>Export…</b> and name the file. It is offered in your Music folder. "
             "<b>Change tape…</b> in the same window swaps cassettes instead.")]
     s += [P("C. To another recorder", h3),
-          P("Patch LINE OUT L and R to the recorder. Put it in record-ready and set its level, rewind the Portastudio, "
+          P("Patch LINE OUT L and R to the recorder. Put it in record-ready and set its level, rewind the PortaDAW, "
             "start the recorder, then press PLAY.")]
 
     # ---- 7 punch in
@@ -957,7 +954,7 @@ def story():
 
     # ---- 9 effects
     s += chapter("Using Effects", newpage=False)
-    s += [P("The Portastudio has no built-in effects. Send its signals out to hardware units, or to effect programs on "
+    s += [P("The PortaDAW has no built-in effects. Send its signals out to hardware units, or to effect programs on "
             "the same computer: both appear in the jack menus.")]
     s += [sub("Two ways to use an effect")]
     s += [P("<b>In line.</b> The instrument plugs into the effect, and the effect into a channel. The whole sound is "
@@ -987,7 +984,7 @@ def story():
     # ---- 10 sync
     s += chapter("Tape Sync (MIDI and Time Code)", newpage=False)
     s += [P("Track 4 can carry a sync tone so that a sequencer or drum machine follows the tape. You need a tape-sync "
-            "converter, such as the TASCAM MTS-30 of the period, connected through your interface.")]
+            "converter, connected through your interface.")]
     s += [NOTE("Sync has not been tried with any converter. Test it before a session depends on it.")]
     s += [sub("Recording the sync tone")]
     s += step_list("Patch the converter’s tape output to <b>SUB IN R</b>, and <b>SYNC OUT</b> to its tape input.",
@@ -1015,11 +1012,11 @@ def story():
     s += chapter("Care and Maintenance", newpage=False)
     s += [P("Good news: there are no heads to clean, no pinch roller to wipe, no capstan to polish and nothing to "
             "demagnetise. A little housekeeping remains.")]
-    s += bullets("<b>Back up</b> <i>Documents/Portastudio Tapes</i>. Those files are your master tapes.",
+    s += bullets("<b>Back up</b> <i>Documents/PortaDAW Tapes</i>. Those files are your master tapes.",
                  "<b>Label</b> tapes by song as you go; dated names soon look alike.",
                  "<b>Watch disk space.</b> A full C-90 is about 1 GB. A blank cassette takes no room until you record.",
                  "<b>Protect</b> finished masters by punching out the tabs.",
-                 "<b>Settings</b> and patching live in <i>.config/portastudio414/settings.ini</i> in your home folder.")
+                 "<b>Settings</b> and patching live in <i>.config/portadaw414/settings.ini</i> in your home folder.")
 
     # ---- 13 troubleshooting
     s += [NextPageTemplate("one")]
@@ -1053,8 +1050,7 @@ def story():
 
     # ---- 14 specs
     s += chapter("Specifications")
-    s += [P("Figures for this software model, from its own bench tests. It is modelled on the published design of the "
-            "hardware and has not been compared with a physical unit.")]
+    s += [P("Figures from the software's own bench tests.")]
     s += [sub("Recorder")]
     s += [grid([["ITEM", "FIGURE"], ["Tape", "Type II, C-46 / C-60 / C-90"], ["Tracks", "4, one direction"],
                 ["Speed", "9.5 cm/s"], ["Pitch control", "±10%"], ["Fast wind", "115 s for C-60"],
@@ -1075,11 +1071,6 @@ def story():
                 ["Tape storage", "4 channels, 48 kHz floating point"],
                 ["Export", "WAV 16 / 24, FLAC 24, MP3"], ["Tested on", "Fedora 45; others build from source"],
                 ["Power", "Whatever your computer drinks"]], [82, 130])]
-    s += [sub("Where it differs from the hardware")]
-    s += bullets("EJECT key added for export.",
-                 "Rear-panel connections are drawn in a strip along the top.",
-                 "No AC adaptor, and nothing to clean.",
-                 "EQ follows the circuit diagram, which gives more range than the ±10 dB printed for the hardware.")
 
     s += [NextPageTemplate("one"), PageBreak(), P("Level chart", h2),
           Draw(230, draw_levels, "Nominal levels. The interface’s full scale (0 dBFS) on output is +6 dBV."),

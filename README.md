@@ -1,12 +1,10 @@
-# Portastudio 414
+# BRANELECTRO PortaDAW 414 MKII
 
-A software 4-track cassette recorder for Linux, modelled on the Tascam
-Portastudio 414 MkII. Personal project; not affiliated with or endorsed by
-TASCAM / TEAC.
+A software 4-track cassette recorder for Linux. Personal project.
 
 ## Run it
 
-    ./build/portastudio414            # already built on this machine (Fedora 45)
+    ./build/portadaw414            # already built on this machine (Fedora 45)
     ./build.sh --install              # rebuild and add it to your app menu
 
 `./build.sh` tells you which packages to install if any are missing. The build
@@ -14,7 +12,7 @@ in `build/` is for this system; on another distro, build from source.
 It needs PipeWire (with its JACK support) or a running JACK server.
 
 The full operator's manual, in period style, is
-[docs/Portastudio 414 Operation Manual.pdf](docs/Portastudio%20414%20Operation%20Manual.pdf).
+[docs/PortaDAW 414 MKII Operation Manual.pdf](docs/PortaDAW%20414%20MKII%20Operation%20Manual.pdf).
 
 ## Plugging in
 
@@ -36,7 +34,7 @@ If your interface already has gain knobs, keep its peaks around -12 dBFS and use
 power, as on the original.
 
 Turn off your interface's direct monitoring unless you want to hear the clean
-input next to the Portastudio's output. Use headphones when recording with a mic.
+input next to the PortaDAW's output. Use headphones when recording with a mic.
 
 ## Workflow (same as the hardware)
 
@@ -60,7 +58,7 @@ input next to the Portastudio's output. Use headphones when recording with a mic
 Keys: Space play/stop, R record, P pause, Left/Right wind, F punch, E eject,
 0 reset counter. Drag or scroll knobs; Shift for fine; double-click resets.
 
-Tapes are saved to `~/Documents/Portastudio Tapes/` when the transport stops.
+Tapes are saved to `~/Documents/PortaDAW Tapes/` when the transport stops.
 Recording over a track erases it, with no undo, as on tape. Use the Tape menu to
 save a copy or punch out the protect tabs.
 
@@ -73,6 +71,12 @@ See [docs/MODEL.md](docs/MODEL.md). In short: the mixer, EQ, preamp gain, pan,
 routing and levels follow the factory schematics. The tape, dbx and transport
 are modelled to meet the service manual's figures. None of it has been compared
 with a physical 414.
+
+## Version
+
+The panel and window title show it, for example v1.0.3. `./version.sh` works it
+out from the `VERSION` file (major updates, edited by hand) and the number of
+commits that changed the app, so it rises by itself with each update.
 
 ## Tests
 

@@ -182,13 +182,32 @@ int main(int argc, char** argv) {
     state.engine = std::make_unique<Engine>(state.ctl);
     state.engine->prepare(48000);
     buildWidgets();
-    loadSettings();
+    // Files left by the app under its old name, in the throwaway home only.
+    const std::string home = g_get_home_dir();
+    const bool throwaway = home.find("uihome") != std::string::npos;
+    if (throwaway) {
+        const std::string cfg = std::string(g_get_user_config_dir()) + "/portastudio414";
+        const std::string tapes = home + "/Portastudio Tapes";
+        std::filesystem::create_directories(cfg);
+        std::filesystem::create_directories(tapes);
+        Tape old;
+        old.create(60);
+        old.used = 100;
+        std::string err;
+        old.save(tapes + "/Old.p414", err);
+        g_file_set_contents((cfg + "/settings.ini").c_str(), ("[setup]\ntape=" + tapes + "/Old.p414\n").c_str(), -1, nullptr);
+    }
+    const std::string last = loadSettings();
+    if (throwaway) {
+        expect(last == home + "/PortaDAW Tapes/Old.p414" && std::filesystem::exists(last),
+               "settings and tapes carry over from the old name");
+    }
     state.firstRun = false;               // never auto-patch the interface from a test
     applyInputGains();
     state.tape = std::make_unique<Tape>();
     state.tape->create(60);
     state.engine->setTape(state.tape.get());
-    state.gapp = gtk_application_new("io.github.portastudio414.test", G_APPLICATION_NON_UNIQUE);
+    state.gapp = gtk_application_new("io.github.portadaw414.test", G_APPLICATION_NON_UNIQUE);
     g_signal_connect(state.gapp, "activate", G_CALLBACK(activate), nullptr);
     g_signal_connect_after(state.gapp, "activate", G_CALLBACK(+[](GtkApplication*, gpointer) { g_timeout_add(300, run, nullptr); }), nullptr);
     char* args[] = {argv[0], nullptr};

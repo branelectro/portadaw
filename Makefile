@@ -12,18 +12,23 @@ DSP_OBJ = $(B)/tape.o $(B)/engine.o $(B)/export.o
 APP_OBJ = $(B)/audio.o $(B)/gui.o $(B)/main.o
 PREFIX ?= $(HOME)/.local
 
-all: $(B)/portastudio414
+all: $(B)/portadaw414
 
 $(B):
 	mkdir -p $(B)
 
+# Checked on every build; rewritten (and so recompiled) only when it changes.
+$(B)/version.h: FORCE | $(B)
+	@echo "#define PORTADAW_VERSION \"$$(./version.sh)\"" > $@.tmp
+	@cmp -s $@.tmp $@ && rm $@.tmp || mv $@.tmp $@
+
 $(DSP_OBJ): $(B)/%.o: src/%.cpp src/*.h | $(B)
 	$(CXX) $(CXXFLAGS) $(DSP_CFLAGS) -c $< -o $@
 
-$(APP_OBJ): $(B)/%.o: src/%.cpp src/*.h | $(B)
-	$(CXX) $(CXXFLAGS) $(GUI_CFLAGS) -c $< -o $@
+$(APP_OBJ): $(B)/%.o: src/%.cpp src/*.h $(B)/version.h | $(B)
+	$(CXX) $(CXXFLAGS) $(GUI_CFLAGS) -I$(B) -c $< -o $@
 
-$(B)/portastudio414: $(DSP_OBJ) $(APP_OBJ)
+$(B)/portadaw414: $(DSP_OBJ) $(APP_OBJ)
 	$(CXX) $(CXXFLAGS) $^ $(GUI_LIBS) $(LDFLAGS) -pthread -o $@
 
 $(B)/test_engine: tests/test_engine.cpp $(DSP_OBJ)
@@ -32,8 +37,8 @@ $(B)/test_engine: tests/test_engine.cpp $(DSP_OBJ)
 test: $(B)/test_engine
 	$(B)/test_engine
 
-$(B)/test_ui: tests/test_ui.cpp src/gui.cpp $(DSP_OBJ) $(B)/audio.o
-	$(CXX) $(CXXFLAGS) $(GUI_CFLAGS) tests/test_ui.cpp $(DSP_OBJ) $(B)/audio.o $(GUI_LIBS) $(LDFLAGS) -pthread -o $@
+$(B)/test_ui: tests/test_ui.cpp src/gui.cpp $(DSP_OBJ) $(B)/audio.o $(B)/version.h
+	$(CXX) $(CXXFLAGS) $(GUI_CFLAGS) -I$(B) tests/test_ui.cpp $(DSP_OBJ) $(B)/audio.o $(GUI_LIBS) $(LDFLAGS) -pthread -o $@
 
 # Runs the panel against an off-screen display and a throwaway home folder.
 uitest: $(B)/test_ui
@@ -42,16 +47,18 @@ uitest: $(B)/test_ui
 	HOME="$(CURDIR)/$(B)/uihome" XDG_CONFIG_HOME="$(CURDIR)/$(B)/uihome/.config" GDK_BACKEND=broadway BROADWAY_DISPLAY=:7 \
 	$(B)/test_ui; rc=$$?; kill `cat $(B)/broadway.pid`; exit $$rc
 
-install: $(B)/portastudio414
-	install -Dm755 $(B)/portastudio414 $(PREFIX)/bin/portastudio414
-	install -Dm644 packaging/portastudio414.svg $(PREFIX)/share/icons/hicolor/scalable/apps/portastudio414.svg
+install: $(B)/portadaw414
+	install -Dm755 $(B)/portadaw414 $(PREFIX)/bin/portadaw414
+	install -Dm644 packaging/portadaw414.svg $(PREFIX)/share/icons/hicolor/scalable/apps/portadaw414.svg
 	mkdir -p $(PREFIX)/share/applications
-	sed 's|@BIN@|$(PREFIX)/bin/portastudio414|' packaging/portastudio414.desktop > $(PREFIX)/share/applications/portastudio414.desktop
+	sed -e 's|@BIN@|$(PREFIX)/bin/portadaw414|' -e "s|@VERSION@|$$(./version.sh)|" packaging/portadaw414.desktop > $(PREFIX)/share/applications/portadaw414.desktop
 
 uninstall:
-	rm -f $(PREFIX)/bin/portastudio414 $(PREFIX)/share/applications/portastudio414.desktop $(PREFIX)/share/icons/hicolor/scalable/apps/portastudio414.svg
+	rm -f $(PREFIX)/bin/portadaw414 $(PREFIX)/share/applications/portadaw414.desktop $(PREFIX)/share/icons/hicolor/scalable/apps/portadaw414.svg
 
 clean:
 	rm -rf $(B)
+
+FORCE:
 
 .PHONY: all test uitest install uninstall clean

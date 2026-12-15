@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build (and optionally install) Portastudio 414.   ./build.sh [--install]
+# Build (and optionally install) PortaDAW 414 MKII.   ./build.sh [--install]
 set -e
 cd "$(dirname "$0")"
 missing=()
@@ -19,7 +19,7 @@ fi
 make -j"$(nproc)"
 if [ "$1" = "--install" ]; then
     make install
-    echo "Installed. Look for 'Portastudio 414' in your applications."
+    echo "Installed. Look for 'PortaDAW 414 MKII' in your applications."
 else
-    echo "Built: build/portastudio414"
+    echo "Built: build/portadaw414"
 fi

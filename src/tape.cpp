@@ -36,7 +36,7 @@ bool Tape::load(const std::string& file, std::string& err) {
     const char* c = sf_get_string(f, SF_STR_COMMENT);
     if (info.channels != kTracks || info.samplerate != static_cast<int>(kTapeRate) || !c ||
         std::sscanf(c, "p414 type=%d pos=%lf zero=%lf protect=%d used=%ld", &cassette, &pos, &zero, &prot, &usedSamples) < 4) {
-        err = "Not a Portastudio tape file";
+        err = "Not a PortaDAW tape file";
         sf_close(f);
         return false;
     }

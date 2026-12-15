@@ -6,13 +6,16 @@
 #include <sys/stat.h>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <memory>
 #include <thread>
 #include <vector>
 
 #include "audio.h"
 #include "export.h"
+#include "version.h"
 
 namespace ps {
 namespace {
@@ -74,15 +77,31 @@ App* app = nullptr;
 
 // ---------------------------------------------------------------- files ----
 
+constexpr const char* kProduct = "PortaDAW 414 MKII";
+constexpr const char* kProductVersion = "PortaDAW 414 MKII v" PORTADAW_VERSION;
+
+// Earlier builds used another name. Their settings are copied and their tape
+// folder is renamed the first time this one runs; nothing is overwritten.
+constexpr const char* kTapeDir = "/PortaDAW Tapes";
+constexpr const char* kOldTapeDir = "/Portastudio Tapes";
+
 std::string configPath() {
-    std::string d = std::string(g_get_user_config_dir()) + "/portastudio414";
+    const std::string root = g_get_user_config_dir();
+    const std::string d = root + "/portadaw414", file = d + "/settings.ini";
     g_mkdir_with_parents(d.c_str(), 0755);
-    return d + "/settings.ini";
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec))
+        std::filesystem::copy_file(root + "/portastudio414/settings.ini", file, ec);
+    return file;
 }
 
 std::string tapeFolder() {
     const char* docs = g_get_user_special_dir(G_USER_DIRECTORY_DOCUMENTS);
-    std::string d = std::string(docs ? docs : g_get_home_dir()) + "/Portastudio Tapes";
+    const std::string root = docs ? docs : g_get_home_dir();
+    const std::string d = root + kTapeDir;
+    std::error_code ec;
+    if (!std::filesystem::exists(d, ec) && std::filesystem::is_directory(root + kOldTapeDir, ec))
+        std::filesystem::rename(root + kOldTapeDir, d, ec);
     g_mkdir_with_parents(d.c_str(), 0755);
     return d;
 }
@@ -164,6 +183,12 @@ std::string loadSettings() {
         if (char* t = g_key_file_get_string(k, "setup", "tape", nullptr)) { tapePath = t; g_free(t); }
     }
     g_key_file_free(k);
+    // The last tape may have just moved with its folder.
+    tapeFolder();
+    std::error_code ec;
+    const size_t at = tapePath.find(kOldTapeDir + std::string("/"));
+    if (at != std::string::npos && !std::filesystem::exists(tapePath, ec))
+        tapePath.replace(at, std::strlen(kOldTapeDir), kTapeDir);
     return tapePath;
 }
 
@@ -257,7 +282,7 @@ std::string chooseFile(const char* title, GtkFileChooserAction action, const std
 
 void openTapeDialog() {
     const std::string p = chooseFile("Insert a cassette", GTK_FILE_CHOOSER_ACTION_OPEN, tapeFolder(), "", "*.p414",
-                                     "Portastudio tapes (*.p414)");
+                                     "PortaDAW tapes (*.p414)");
     if (!p.empty()) loadTapeFile(p);
 }
 
@@ -265,7 +290,7 @@ void saveTapeAsDialog() {
     app->engine->send(CMD_STOP);
     std::string p = chooseFile("Label this cassette", GTK_FILE_CHOOSER_ACTION_SAVE, tapeFolder(),
                                (app->tape->path.empty() ? std::string("My Tape") : baseName(app->tape->path)) + ".p414",
-                               "*.p414", "Portastudio tapes (*.p414)");
+                               "*.p414", "PortaDAW tapes (*.p414)");
     if (p.empty()) return;
     if (p.size() < 5 || p.substr(p.size() - 5) != ".p414") p += ".p414";
     finishSaving();
@@ -865,7 +890,7 @@ void drawStaticPanel(cairo_t* cr) {
     two(846, "EFFECT 1", "SEND");
     two(946, "EFFECT 2 SEND/", "TAPE CUE OUT");
     text(cr, 1042, 482, "5-6", 14, 0.5); two(1096, "STEREO", "INPUTS"); text(cr, 1151, 482, "7-8", 14, 0.5);
-    text(cr, 1398, 471, "TASCAM", 26, 0.5, 0xffffff);
+    text(cr, 1398, 471, "BRANELECTRO", 26, 0.5, 0xffffff);
 
     // channel legends
     const double chx[4] = {218, 383, 548, 712};
@@ -919,7 +944,7 @@ void drawStaticPanel(cairo_t* cr) {
     text(cr, 1241, 551, "POWER", 9, 0.5);
     text(cr, 1389, 533, "PITCH CONTROL", 9, 0.5);
     text(cr, 1330, 687, "−", 14, 0.5); text(cr, 1450, 687, "+", 14, 0.5);
-    text(cr, 1500, 800, "PORTASTUDIO 414 MkII", 17, 1, 0xe8eef3, true, true);
+    text(cr, 1500, 800, app->opt.noVersion ? kProduct : kProductVersion, 17, 1, 0xe8eef3, true, true);
     text(cr, 1030, 1122, "dbx  NOISE REDUCTION SYSTEM/HIGH SPEED RECORDING", 9.5);
     const char* keys[] = {"RECORD", "PLAY", "REW", "F FWD", "STOP", "PAUSE", "EJECT"};
     const double kx[] = {1056, 1125, 1194, 1263, 1332, 1401, 1482};
@@ -1480,10 +1505,11 @@ void shutdown() {
 void activate(GtkApplication* gapp, gpointer) {
     if (app->window) { gtk_window_present(GTK_WINDOW(app->window)); return; }
     app->window = gtk_application_window_new(gapp);
-    gtk_window_set_icon_name(GTK_WINDOW(app->window), "portastudio414");
+    gtk_window_set_icon_name(GTK_WINDOW(app->window), "portadaw414");
 
     app->header = gtk_header_bar_new();
-    gtk_header_bar_set_title(GTK_HEADER_BAR(app->header), "Portastudio 414");
+    gtk_header_bar_set_title(GTK_HEADER_BAR(app->header), kProductVersion);
+    gtk_window_set_title(GTK_WINDOW(app->window), kProductVersion);
     gtk_header_bar_set_show_close_button(GTK_HEADER_BAR(app->header), TRUE);
     auto menuButton = [&](const char* label, GtkWidget* menu) {
         GtkWidget* b = gtk_menu_button_new();
@@ -1614,7 +1640,7 @@ int runApp(const Options& options, int argc, char** argv) {
         return 0;
     }
 
-    state.gapp = gtk_application_new("io.github.portastudio414", GApplicationFlags(0));
+    state.gapp = gtk_application_new("io.github.portadaw414", GApplicationFlags(0));
     g_signal_connect(state.gapp, "activate", G_CALLBACK(activate), nullptr);
     char* args[] = {argv[0], nullptr};
     const int rc = g_application_run(G_APPLICATION(state.gapp), 1, args);

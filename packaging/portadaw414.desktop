@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Portastudio 414
+Name=PortaDAW 414 MKII v@VERSION@
 Comment=4-track cassette recorder studio
 Exec="@BIN@" %f
-Icon=portastudio414
+Icon=portadaw414
 Categories=AudioVideo;Audio;Recorder;
 Terminal=false
-StartupWMClass=portastudio414
+StartupWMClass=portadaw414

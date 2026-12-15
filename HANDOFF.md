@@ -1,4 +1,4 @@
-# Portastudio 414: project handoff
+# PortaDAW 414 MKII (BRANELECTRO): project handoff
 
 Read this first. It is written so that a model (or person) with no memory of the
 original chat can continue the work. Last updated 2026-12-14.
@@ -44,6 +44,14 @@ yes, add the "No track armed" message and then launch the app
 
 ~~~~text
 it seems right. could you create an operational manual in a pdf document for how to use the plugin and make it look like an old portastudio manual just for fun, but I also want it to cover everything the original manual covers so that people will know exactly how to use the app
+~~~~
+
+~~~~text
+it looks great. Let's go through and adjust the branding a bit to separate it from the original unit. Update the manual as well as the app itself. Change "TASCAM" to "BRANELECTRO" and change all of the Portastudio information to say "PortaDAW 414 MKII" and the version number of the app right after that. Make the version number automatically update with each new update of the app.
+~~~~
+
+~~~~text
+you don't need to add the version number to the manual, it can just be updated as a whole if there are major updates ever to the app, otherwise the manual can stay as is
 ~~~~
 
 ---
@@ -96,7 +104,16 @@ Change any of them if the owner asks.
   GUITAR IN + TRIM and PATCH BAY.
 * Fast wind runs at the real speed (115 s for a C-60). Default tape is C-60.
 * No phantom power, no built-in effects (the sends are audio ports).
-* TASCAM branding is drawn, for personal use. Rename before any distribution.
+* Branding (owner's request): maker "BRANELECTRO", product "PortaDAW 414 MKII",
+  version after the name on the panel, window title and app menu. The manual
+  carries no version number and does not name the original maker. Developer docs
+  (this file, `docs/MODEL.md`) still name the Tascam unit that was modelled.
+* Version is `./version.sh`: `VERSION` file + count of commits touching `src`,
+  `packaging`, `Makefile`, `VERSION` (+1 while those are uncommitted). Rebuild
+  after committing is not needed. Edit `VERSION` for a major update, and only
+  then does the manual need a new edition (unless behaviour changes).
+* Files from the old name are carried over on first run: settings copied from
+  `~/.config/portastudio414`, tape folder "Portastudio Tapes" renamed.
 * C++20, GTK3 + Cairo, JACK API, libsndfile.
 
 ## 5. Chat summary
@@ -123,7 +140,7 @@ Change any of them if the owner asks.
 ## 6. Build, run, test
 
     cd "<project folder>"
-    ./build/portastudio414     # run the existing build
+    ./build/portadaw414     # run the existing build
     make install               # add to the app menu (not done yet, as of writing)
     ./build.sh                 # rebuild (needs the dev packages)
     make test                  # engine bench tests
@@ -166,7 +183,7 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 | `tests/test_engine.cpp` | figures from the manuals, recorder behaviour, 4-track, CPU load |
 | `tests/test_ui.cpp` | includes `gui.cpp` and sends synthetic events |
 | `docs/MODEL.md` | what is exact and what is approximated |
-| `docs/Portastudio 414 Operation Manual.pdf` | retro-styled user manual (unofficial, original text) |
+| `docs/PortaDAW 414 MKII Operation Manual.pdf` | retro-styled user manual (unofficial, original text) |
 | `docs/manual/make_manual.py` | builds that PDF; update it when behaviour changes, then rerun |
 | `docs/reference/` | copies of the owner's and service manuals |
 | `README.md` | user guide |
@@ -189,10 +206,10 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 
 ### Files the app writes
 
-* Tapes: `~/Documents/Portastudio Tapes/*.p414` (4-channel float WAV/RF64 with a
+* Tapes: `~/Documents/PortaDAW Tapes/*.p414` (4-channel float WAV/RF64 with a
   metadata comment). About 46 MB per recorded minute. Saved when the transport
   stops and on quit.
-* Settings and patching: `~/.config/portastudio414/settings.ini`.
+* Settings and patching: `~/.config/portadaw414/settings.ini`.
 
 These hold the owner's recordings and setup. Do not delete or overwrite them
 during development. Changing the tape format or control names must stay
@@ -205,7 +222,7 @@ compatible with what is already saved.
 * Do not open windows, play audio or record the mic without the owner asking.
 * `--screenshot file.png` renders the panel without a display or audio:
 
-      ./build/portastudio414 --screenshot /some/temp/panel.png
+      ./build/portadaw414 --screenshot /some/temp/panel.png
 
   It draws its own static version of the controls (in `runApp`), so a change to
   `onDraw` may need the same change there.

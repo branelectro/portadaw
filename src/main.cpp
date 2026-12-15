@@ -8,8 +8,9 @@ int main(int argc, char** argv) {
         const char* a = argv[i];
         if (!std::strcmp(a, "--screenshot") && i + 1 < argc) o.screenshot = argv[++i];
         else if (!std::strcmp(a, "--no-audio")) o.noAudio = true;
+        else if (!std::strcmp(a, "--no-version")) o.noVersion = true;
         else if (!std::strcmp(a, "--help") || !std::strcmp(a, "-h")) {
-            std::printf("usage: portastudio414 [tape.p414] [--no-audio] [--screenshot file.png]\n");
+            std::printf("usage: portadaw414 [tape.p414] [--no-audio] [--screenshot file.png [--no-version]]\n");
             return 0;
         } else if (a[0] != '-') o.tape = a;
     }
