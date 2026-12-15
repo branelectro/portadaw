@@ -420,16 +420,16 @@ Release packaging (written 2026-12-15, tested locally, NOT yet run on GitHub):
   Not tested: a real GitHub release, a real audio session from the bundle, other distros.
 * To release: commit, then `git tag v$(./version.sh) && git push origin main --tags`
   (ask the owner first; a release is public).
-State at hand-off (2026-12-15): everything is pushed to GitHub and the tag `v1.0.9`
-was pushed at the owner's request (they asked to "push and publish release v1.0.9").
-The release workflow was still running when this was written (run id 49574345734;
-check with `gh run list --repo branelectro/portadaw`). **Still to do:** once it
-finishes, confirm the release has `install.sh`, the tarball and the checksum
-(`gh release view v1.0.9 --repo branelectro/portadaw`), then test the real command
-with a throwaway HOME (never the owner's real one):
-`HOME=$(mktemp -d) bash -c 'curl -fsSL https://github.com/branelectro/portadaw/releases/latest/download/install.sh | bash'`
-and tell the owner. If the workflow failed, read the log with `gh run view --log-failed`,
-fix, delete the tag and release if needed, and ask before re-tagging.
+State at hand-off (2026-12-15): RELEASED. `v1.0.9` is published at
+https://github.com/branelectro/portadaw/releases/tag/v1.0.9 (titled "(beta)", not
+marked pre-release so the `latest` URL works). The workflow succeeded; the release
+has `install.sh`, `portadaw414-linux-x86_64.tar.gz` (44 MB) and its `.sha256`. The
+real command was tested from GitHub with a throwaway HOME on Fedora: it installed,
+wrote the menu entry, and the installed copy rendered the panel. Not yet tested:
+a clean Ubuntu/Debian/Arch machine or VM, real audio from the bundle, and the
+owner's own menu. Two small HANDOFF-only commits may be unpushed; push them with
+the owner's OK. To publish a new version: commit, then
+`git tag -a v$(./version.sh) -m ... && git push origin main v$(./version.sh)`.
 Tools that need no setup: `gh` (logged in as `branelectro`), `podman` (Ubuntu 22.04
 container test; see the build script), `inkscape` (renders the icon).
 Remaining plan steps:
