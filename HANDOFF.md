@@ -330,6 +330,13 @@ begin unprompted):
    show security warnings, so the README would need a short note.
    Settings/tapes paths need per-OS locations.
 
+PUBLISHED 2026-12-15: https://github.com/branelectro/portadaw (public, branch `main`,
+remote `origin`; `gh` is logged in as `branelectro`; push with
+`git -c credential.helper='!gh auth git-credential' push` to avoid changing global
+git config). The old TASCAM-branded manual was removed from history before the
+first push. Next: the one-line installer and releases (items 1-4 above; the
+license item is done).
+
 Repository plan (owner asked, assistant recommended, owner agreed): ONE public
 GitHub repo named `portadaw` for every model (414 MKII first; an 8-track or others
 later) so the engine, tape model, drawing and audio code are shared. Create it
