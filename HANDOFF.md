@@ -62,6 +62,10 @@ you don't need to add the version number to the manual, it can just be updated a
 I think I like how the text in the manual looked better before, can you change the typeface and style back to the way it was before but keep the new text
 ~~~~
 
+~~~~text
+can we include instructions on how to install the app in the beginning of the manual
+~~~~
+
 ---
 
 ## 3. Where things stand

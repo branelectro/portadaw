@@ -17,7 +17,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame, KeepTogether,
-                                NextPageTemplate, PageBreak, PageTemplate, Paragraph, Spacer,
+                                NextPageTemplate, PageBreak, PageTemplate, Paragraph, Preformatted, Spacer,
                                 Table, TableStyle)
 from reportlab.platypus.tableofcontents import TableOfContents
 
@@ -71,6 +71,7 @@ BOLD = font("C059-Bold")
 ITAL = font("C059-Italic")
 COND = font("NimbusSansNarrow-Regular")
 CONDB = font("NimbusSansNarrow-Bold")
+MONO = font("NimbusMonoPS-Bold")
 pdfmetrics.registerFontFamily(BODY, normal=BODY, bold=BOLD, italic=ITAL, boldItalic=BOLD)
 pdfmetrics.registerFontFamily(COND, normal=COND, bold=CONDB, italic=COND, boldItalic=CONDB)
 
@@ -159,6 +160,16 @@ def boxed(label, text, color=INK):
                            ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
                            ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
     return KeepTogether([Spacer(1, 3), t, Spacer(1, 7)])
+
+
+def CMD(*lines):
+    """Something to type in a terminal."""
+    style = ParagraphStyle("cmd", fontName=MONO, fontSize=7.4, leading=9.6, textColor=INK)
+    t = Table([[Preformatted("\n".join(lines), style)]], colWidths=["100%"])
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), TINT), ("LINEBEFORE", (0, 0), (0, -1), 2.4, INK),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 7), ("TOPPADDING", (0, 0), (-1, -1), 3),
+                           ("BOTTOMPADDING", (0, 0), (-1, -1), 5)]))
+    return KeepTogether([t, Spacer(1, 6)])
 
 
 def NOTE(t):
@@ -681,11 +692,44 @@ def story():
             "Sound travels both ways through the mixer at once.")]
     s += [P("<b>3. Mixdown.</b> All four tracks come back through the mixer, you balance them, and the result becomes a stereo recording.")]
 
+    # ---- installing
+    s += chapter("Installing the Program")
+    s += [P("The PORTADAW is built on your own computer from its program folder. This takes a few minutes and is "
+            "done once. It has been tried on Fedora 45; other distributions should work but have not been tested.")]
+    s += [sub("Before you start")]
+    s += bullets("The complete program folder, copied to your computer.",
+                 "An internet connection and your administrator password, to fetch the building tools.",
+                 "A terminal window. Type each command below and press Enter.")
+    s += [sub("1. Open the folder")]
+    s += [P("In your file manager, right-click inside the program folder and choose to open a terminal there.")]
+    s += [sub("2. Get the building tools")]
+    s += [P("Use the one command that matches your system. A backslash means the command carries on; you can "
+            "copy all its lines together.")]
+    s += [P("Fedora", h3), CMD("sudo dnf install gcc-c++ make \\", "  pkgconf-pkg-config gtk3-devel \\",
+                               "  pipewire-jack-audio-connection-kit-devel \\", "  libsndfile-devel")]
+    s += [P("Debian, Ubuntu, Mint", h3), CMD("sudo apt install g++ make pkg-config \\", "  libgtk-3-dev libjack-jackd2-dev \\",
+                                             "  libsndfile1-dev pipewire-jack")]
+    s += [P("Arch, Manjaro", h3), CMD("sudo pacman -S --needed base-devel \\", "  gtk3 pipewire-jack libsndfile")]
+    s += [P("openSUSE", h3), CMD("sudo zypper install gcc-c++ make \\", "  pkg-config gtk3-devel \\",
+                                 "  pipewire-libjack-0_3-devel \\", "  libsndfile-devel")]
+    s += [sub("3. Build and install")]
+    s += [P("If the folder came from another computer, clear out its old build first:"), CMD("make clean")]
+    s += [P("Then build the program and add it to your applications:"), CMD("./build.sh --install")]
+    s += [P("It ends with the word <i>Installed</i>. If something is missing it says what, and shows the command to get it. "
+            "No administrator password is needed for this step: everything goes into your own home folder.")]
+    s += [sub("4. Start it")]
+    s += [P("Look for <b>PORTADAW 414 MKII</b> in your applications menu. If it is not there yet, log out and in again. "
+            "You can also run it straight from the program folder:"), CMD("./build/portadaw414")]
+    s += [P("Only one copy runs at a time. Next, turn to <i>Setting Up</i> to plug in.")]
+    s += [sub("Updating")]
+    s += [P("Put the new program folder in place, then run <b>make clean</b> and <b>./build.sh --install</b> again. "
+            "Quit and restart a running copy. Your tapes and settings are kept.")]
+    s += [sub("Removing")]
+    s += [P("In the program folder, type:"), CMD("make uninstall")]
+    s += [P("This takes out the program and its menu entry. Your tapes and settings are left alone.")]
+
     # ---- 2 setting up
     s += chapter("Setting Up", newpage=False)
-    s += [sub("Starting the program")]
-    s += [P("From the project folder, type <b>./build/portadaw414</b>. To add it to your application menu, type "
-            "<b>./build.sh --install</b>. That command also names any packages you are missing. Only one copy runs at a time.")]
     s += [sub("Plugging in")]
     s += [P("Every jack on the panel is a real connection point. <b>Click a jack</b> and choose a channel from any audio "
             "interface, or press <b>PATCH BAY</b> to see all the jacks together. Hover over a jack to see what is plugged in.")]
@@ -1047,6 +1091,8 @@ def story():
         ["Effect return missing from the export", "Use <i>Last playback pass</i>; the whole-tape export has no live returns."],
         ["Sync will not lock", "Record the tone again with meter 4 between -10 and 0, DBX at SYNC."],
         ["A rebuilt program looks unchanged", "Quit the running copy and start it again."],
+        ["The build stops with an error", "Install the tools for your system (see Installing), run make clean, then build again."],
+        ["Not in the applications menu", "Run ./build.sh --install, then log out and in."],
     ], [178, 266])]
     s += [NextPageTemplate("two")]
 
