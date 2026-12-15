@@ -242,15 +242,14 @@ update the handoff with the landing page, can you also make a rule in the projec
   owned by `runner`. DNS is hosted at Porkbun (the Search Console TXT record goes
   there). Before this, the latest release had fallen behind at v1.0.9, so tag a
   release whenever `src/`, `packaging/`, `Makefile` or `VERSION` change.
-* **Preamp clipping (Dec 2026, local commit, NOT yet published; owner has not tried it):**
+* **Preamp clipping (Dec 2026, published in Linux v1.0.15 and the site; the owner tried it before approving):**
   the MIC/LINE preamp now clips asymmetrically (+3.8 V / -3.0 V) from the NJM2068
   datasheet's swing curve at the 414's 9 V supply, instead of a generic symmetric
   3.5 V, and the NJM4565 stages (EQ, buses, master, effects, monitor copies) clip at
   +3.2 V / -2.6 V from that datasheet's RL = 400 ohm graph. Evidence and what is
   still assumed (knee shape, the 400 ohm load, tape amps, guitar input, LA6515
   headphone amp) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
-  follow only factually sourced data until they can measure a real unit. Publishing it
-  means a Linux release (`src/` changed) plus the site redeploy, after the owner approves.
+  follow only factually sourced data until they can measure a real unit.
 * **Website images carry no version number.** `landing/panel.png` is rendered with
   `./build/portadaw414 --screenshot landing/panel.png --no-version` (use a throwaway
   `HOME`), and `landing/share.png` is that panel letterboxed on #10141a at 1200x630.
@@ -432,6 +431,21 @@ Nothing here was requested; do not start on it unprompted.
 * Sound is modelled to published figures, never matched to a real unit. Test
   tones and a sweep from a real 414 would allow tuning `src/tape.cpp`.
 * dbx time constants and emphasis corners are estimates.
+* **Clipping of the NJM4565 stages (EQ, buses, master, effects sends, monitor copies)** uses
+  the datasheet's swing at +/-4.5 V, which is plotted only for a 400 ohm load
+  (+3.2 V / -2.6 V), so it is probably a little low for the light loads they really
+  drive. Possible follow-ups, all in `docs/MODEL.md`, "Preamp clipping":
+  * pull a datasheet figure for a lighter load (or the load-resistance graph at the
+    9 V supply) to correct the 400 ohm numbers;
+  * confirm from the mixer schematic (p. 26) that U152A/B are the effects buses, which
+    was inferred;
+  * the same treatment for the stages still on the old symmetric 3.5 V: the tape
+    record and playback amps, the guitar input, the LA6515 headphone and MON OUT
+    drivers (datasheets not pulled), and the DTC314TS emitter followers on the line
+    and monitor outputs;
+  * the knee shape of both chips is assumed, not in either datasheet;
+  * if the owner gets a real unit, measure clip points and harmonics with test tones
+    and replace these figures.
 * Pot taper curves are assumed (15 % at centre).
 * Wow and flutter has not been measured with a WRMS weighting.
 * A sample-rate change while running is not handled.
