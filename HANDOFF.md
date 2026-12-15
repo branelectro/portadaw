@@ -234,6 +234,14 @@ update the handoff with the landing page, can you also make a rule in the projec
 * **Rebuilding the manuals:** run `TZ=UTC python3 docs/manual/make_manual.py` (and with
   `--browser`, then copy that PDF to `web/manual.pdf`). ReportLab stamps the local
   timezone into the PDF dates, which hints at the owner's location; UTC does not.
+* **Suggested, not done: a CAA DNS record** (owner adds it at Porkbun, DNS Records for
+  `portadaw.app`): type CAA, host blank (root), flag `0`, tag `issue`, value
+  `letsencrypt.org`. It limits which certificate authorities may issue certificates
+  for the domain; GitHub Pages uses Let's Encrypt, so the site is unaffected. Check
+  it with `dig +short CAA portadaw.app`, and afterwards confirm the HTTPS
+  certificate still renews (Settings, Pages in the repo shows its state). Other
+  owner-side items: Porkbun WHOIS privacy and auto-renew (domain expires
+  2027-12-15), and 2FA on GitHub and Porkbun.
 
 ## 4. Scope
 
