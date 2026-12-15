@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download PORTADAW 414 MKII for Linux</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="stripes"></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="../"><img src="../icon.svg" alt="">PORTADAW 414 MKII</a>
+    <nav><a href="../">Home</a><a href="../app/">Browser version</a></nav>
+  </header>
+</div>
+<main class="wrap page">
+  <h1>Download for Linux</h1>
+  <p>64-bit Linux (Ubuntu 22.04, Debian 12, Fedora 36 or newer, or similar) with PipeWire or JACK. This is a beta: so far it has been tried on Fedora and Ubuntu.</p>
+
+  <div class="dl">
+    <a class="btn" href="https://github.com/branelectro/portadaw/releases/latest/download/portadaw414-linux-x86_64.tar.gz">Download (.tar.gz, 44 MB)</a>
+    <a class="btn alt" href="../PORTADAW%20414%20MKII%20Operation%20Manual.pdf" target="_blank" rel="noopener">Operation manual (PDF)</a>
+    <a class="btn alt" href="INSTALL.txt">Install instructions (README)</a>
+  </div>
+  <p class="sub"><a href="https://github.com/branelectro/portadaw/releases/latest">All releases and checksums</a></p>
+
+  <h2>Quick install</h2>
+  <p>Paste this into a terminal. It downloads the app, checks it, and adds PORTADAW 414 MKII to your applications menu. No administrator password.</p>
+  <pre><code>curl -fsSL https://github.com/branelectro/portadaw/releases/latest/download/install.sh | bash</code><button type="button">Copy</button></pre>
+  <p>Run the same command again to update.</p>
+
+  <h2>Start it</h2>
+  <p>Open <strong>PORTADAW 414 MKII</strong> from your applications menu, or run <code>portadaw414</code> in a terminal. On first start your default audio interface is patched for you: inputs 1 and 2 to MIC/LINE 1 and 2, and the outputs to PHONES. Click any jack on the recorder to choose a different channel.</p>
+
+  <h2>Remove it</h2>
+  <pre><code>curl -fsSL https://github.com/branelectro/portadaw/releases/latest/download/install.sh | bash -s -- --uninstall</code><button type="button">Copy</button></pre>
+  <p>Your tapes (<code>~/Documents/PORTADAW Tapes</code>) and settings are kept.</p>
+
+  <h2>Install by hand</h2>
+  <p>Download the tarball above, then:</p>
+  <pre><code>mkdir -p ~/.local/share/portadaw414
+tar -xzf portadaw414-linux-x86_64.tar.gz -C ~/.local/share/portadaw414 --strip-components=1
+~/.local/share/portadaw414/AppRun</code><button type="button">Copy</button></pre>
+  <p>The installer script does more than this: it also verifies the checksum, adds the menu entry and icon, and links the <code>portadaw414</code> command.</p>
+
+  <h2>If something is missing</h2>
+  <table>
+    <tr><th>Problem</th><th>What to do</th></tr>
+    <tr><td>No sound or no inputs</td><td>The app needs PipeWire (standard on current Fedora, Ubuntu and Debian) or a JACK server. On Debian or Ubuntu install <code>pipewire-jack</code>; on Fedora, <code>pipewire-jack-audio-connection-kit</code>.</td></tr>
+    <tr><td><code>portadaw414</code>: command not found</td><td>Log out and in again, or add <code>~/.local/bin</code> to your PATH. The menu entry works either way.</td></tr>
+    <tr><td>Hearing yourself twice</td><td>Switch off your interface's direct monitoring, and use headphones when recording with a microphone.</td></tr>
+    <tr><td>Mac or Windows</td><td>Not available as a download yet. Use the <a href="../app/">browser version</a>.</td></tr>
+  </table>
+
+  <h2>Support the project</h2>
+  <p>PORTADAW is free. If it is useful to you, you can <a href="https://buymeacoffee.com/branasaurus">buy me a coffee</a>. Thank you.</p>
+
+  <h2>The source</h2>
+  <p>The source code is on <a href="https://github.com/branelectro/portadaw">GitHub</a> under GPL-3.0, so you can also build it yourself with <code>./build.sh</code>.</p>
+</main>
+<footer>
+  <div class="wrap"><span>BRANELECTRO PORTADAW 414 MKII. Free software, GPL-3.0.</span><span><a href="https://buymeacoffee.com/branasaurus">Buy me a coffee</a> &middot; <a href="../">Back to the start</a></span></div>
+</footer>
+<script>
+document.querySelectorAll('pre button').forEach(function(b){b.onclick=function(){
+  navigator.clipboard.writeText(b.previousElementSibling.textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)})}})
+</script>
+</body>
+</html>

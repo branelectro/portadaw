@@ -5,7 +5,7 @@ name: Browser version
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'web/**', 'docs/PORTADAW 414 MKII Browser Manual.pdf', 'VERSION', 'version.sh', '.github/workflows/pages.yml']
+    paths: ['src/**', 'web/**', 'docs/PORTADAW 414 MKII Browser Manual.pdf', 'docs/PORTADAW 414 MKII Operation Manual.pdf', 'docs/INSTALL.md', 'landing/**', 'VERSION', 'version.sh', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,16 +31,22 @@ jobs:
         run: sh web/build.sh
       - name: Check the measurement code
         run: node web/test_loopback.mjs
-      - name: Collect the files the page needs
+      - name: Collect the files the site needs
         run: |
-          mkdir -p site/vendor
+          # the browser app lives under /app/, the landing page at the root
+          mkdir -p site/app/vendor site/linux
           cp web/index.html web/app.js web/panel.js web/wordmarks.js web/engine-host.js web/worklet.js \
              web/loopback.js web/tape-store.js web/tape-session.js web/render.js web/export.js \
-             web/export-worker.js web/mp3-worker.js web/wav.js web/version.js web/portadaw.wasm web/manual.pdf site/
-          cp web/vendor/lame.min.js web/vendor/LAMEJS-LICENSE web/vendor/README.md site/vendor/
-          cp LICENSE site/ 2>/dev/null || true
+             web/export-worker.js web/mp3-worker.js web/wav.js web/version.js web/portadaw.wasm web/manual.pdf site/app/
+          cp web/vendor/lame.min.js web/vendor/LAMEJS-LICENSE web/vendor/README.md site/app/vendor/
+          cp LICENSE site/app/ 2>/dev/null || true
+          cp landing/index.html landing/style.css landing/icon.svg landing/panel.png site/
+          cp landing/linux/index.html site/linux/
+          cp docs/INSTALL.md site/linux/INSTALL.txt
+          cp "docs/PORTADAW 414 MKII Operation Manual.pdf" site/
+          echo portadaw.app > site/CNAME
           touch site/.nojekyll
-          ls -lR site | head -40
+          ls -lR site | head -50
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

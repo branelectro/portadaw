@@ -1,0 +1,48 @@
+:root{--paper:#f3ecd9;--tint:#e6ddc4;--ink:#1d1b18;--navy:#1d2a44;--red:#a8331f;--orange:#d07a2c;--yellow:#d9a93a;--blue:#3f6cb5;--muted:#5e594e}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Avenir Next","Century Gothic","URW Gothic",Avenir,"Segoe UI",system-ui,sans-serif}
+a{color:var(--navy)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+.stripes{height:20px;background:linear-gradient(var(--red) 0 25%,var(--orange) 0 50%,var(--yellow) 0 75%,var(--blue) 0)}
+header.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);font-weight:700;letter-spacing:.06em;font-size:15px}
+.brand img{width:40px;height:40px}
+nav a{margin-left:22px;text-decoration:none;font-size:15px;color:var(--muted)}
+nav a:hover{color:var(--ink)}
+.hero{text-align:center;padding:40px 0 28px}
+.hero h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0 0 6px;letter-spacing:.03em}
+.hero h1 small{display:block;font-size:.34em;letter-spacing:.3em;color:var(--red);margin-bottom:12px}
+.hero p.lead{max-width:620px;margin:14px auto 0;font-size:20px;color:var(--muted)}
+.choose{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:36px 0 18px}
+.card{background:#fbf7ea;border:2px solid var(--navy);border-radius:18px;padding:30px 28px;display:flex;flex-direction:column;box-shadow:6px 6px 0 var(--navy)}
+.card h2{margin:0 0 4px;font-size:26px}
+.card .tag{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);font-weight:700}
+.card p{margin:10px 0 18px;color:var(--muted);flex:1}
+.card ul{margin:0 0 20px;padding-left:20px;color:var(--muted);font-size:15px}
+.btn{display:inline-block;background:var(--navy);color:var(--paper);text-decoration:none;font-weight:700;padding:13px 24px;border-radius:999px;border:2px solid var(--navy);text-align:center}
+.btn:hover{background:var(--red);border-color:var(--red)}
+.btn.alt{background:transparent;color:var(--navy)}
+.btn.alt:hover{background:var(--navy);color:var(--paper)}
+.sub{font-size:14px;margin-top:12px;color:var(--muted)}
+.shot{margin:46px auto 10px;text-align:center}
+.shot img{width:100%;height:auto;max-width:900px;border-radius:14px;border:2px solid var(--navy);box-shadow:8px 8px 0 var(--navy)}
+.shot p{font-size:14px;color:var(--muted)}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:34px 0}
+.features h3{margin:0 0 4px;font-size:17px}
+.features p{margin:0;font-size:15px;color:var(--muted)}
+footer{border-top:2px solid var(--navy);margin-top:30px;padding:24px 0 40px;font-size:14px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+.page{max-width:760px;padding-bottom:30px}
+.page h1{font-size:clamp(30px,5vw,44px);margin:20px 0 6px}
+.page h2{margin:42px 0 8px;font-size:24px;color:var(--red)}
+.page p,.page li{color:#37332b}
+.dl{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 6px}
+pre{white-space:pre-wrap;word-break:break-all;position:relative;background:var(--navy);color:#f3ecd9;padding:16px 70px 16px 18px;border-radius:12px;overflow-x:auto;font:14px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;margin:12px 0}
+pre button{position:absolute;right:10px;top:10px;background:var(--paper);color:var(--navy);border:0;border-radius:8px;padding:5px 10px;font:600 12px inherit;cursor:pointer}
+code{background:var(--tint);padding:1px 6px;border-radius:5px;font-size:.92em}
+pre code{background:none;padding:0}
+.note{background:var(--tint);border-left:5px solid var(--orange);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid var(--tint);padding:8px 10px;text-align:left;vertical-align:top}
+@media(max-width:760px){.choose,.features{grid-template-columns:1fr}nav a{margin-left:14px}}
