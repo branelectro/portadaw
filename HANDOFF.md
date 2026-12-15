@@ -242,6 +242,13 @@ update the handoff with the landing page, can you also make a rule in the projec
   owned by `runner`. DNS is hosted at Porkbun (the Search Console TXT record goes
   there). Before this, the latest release had fallen behind at v1.0.9, so tag a
   release whenever `src/`, `packaging/`, `Makefile` or `VERSION` change.
+* **Preamp clipping (Dec 2026, local commit, NOT yet published; owner has not tried it):**
+  the MIC/LINE preamp now clips asymmetrically (+3.8 V / -3.0 V) from the NJM2068
+  datasheet's swing curve at the 414's 9 V supply, instead of a generic symmetric
+  3.5 V. Evidence and what is still assumed (knee shape, all the NJM4565 stages,
+  guitar input) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
+  follow only factually sourced data until they can measure a real unit. Publishing it
+  means a Linux release (`src/` changed) plus the site redeploy, after the owner approves.
 * **Rebuilding the manuals:** run `TZ=UTC python3 docs/manual/make_manual.py` (and with
   `--browser`, then copy that PDF to `web/manual.pdf`). ReportLab stamps the local
   timezone into the PDF dates, which hints at the owner's location; UTC does not.

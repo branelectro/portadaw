@@ -374,8 +374,8 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
                 if (isPatched[IN_ML1 + ch]) mj = J[IN_ML1 + ch];
                 else if (isPatched[xj]) mj = J[xj] * xlr;
                 double mv = mic_[ch].process(mj + 0.56e-6 * noiseScale * noise_.gauss());
-                mv = softClip(mv + 45e-6 * noiseScale * noise_.gauss(), kRailSwing);
-                if (std::fabs(mv) > 0.95 * kRailSwing) clipped = true;
+                mv = softClipAsym(mv + 45e-6 * noiseScale * noise_.gauss(), kNjm2068SwingPos, kNjm2068SwingNeg);
+                if (mv > 0.95 * kNjm2068SwingPos || mv < -0.95 * kNjm2068SwingNeg) clipped = true;
 
                 const int sel = static_cast<int>(c_[chCtl(ch, INPUT_SEL)]);
                 const double src = sel == INPUT_TAPE ? recTapeV[ch] : sel == INPUT_GUITAR ? gtr : mv;

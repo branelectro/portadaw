@@ -22,6 +22,12 @@ inline double softClip(double v, double lim) {
     return v < 0 ? -o : o;
 }
 
+// The same knee with different limits for the positive and negative peaks, for an
+// output stage that does not swing equally far both ways (see circuits.h).
+inline double softClipAsym(double v, double limPos, double limNeg) {
+    return v >= 0 ? softClip(v, limPos) : softClip(v, limNeg);
+}
+
 // Transposed direct form II biquad. Coefficients from the RBJ cookbook.
 struct Biquad {
     double b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0;

@@ -44,11 +44,57 @@ punch-out, mechanical counter from reel geometry, zero-return overshoot.
   emphasis corners are estimates.
 * **Tape:** there is no physical hysteresis or bias simulation; the saturation
   curve and filters are tuned to the figures above.
-* **Preamps:** gain, clipping and noise are modelled. They are clean op-amp
-  stages (0.05 % THD); most of the 414's colour comes from the tape.
+* **Preamps:** gain and noise follow the schematic; the output clipping follows the
+  NJM2068 datasheet (next section). Below the clip point they are clean (0.05 % THD
+  spec); most of the 414's colour still comes from the tape.
 * **Potentiometer tapers:** the schematic gives the taper type, not its curve.
   A standard 15 %-at-centre audio taper is assumed.
 * **Meters:** LED steps +6, +3, 0, -5, -10 with an assumed 300 ms release.
 
 To get closer to a particular machine, record test tones and a sweep through a
 real 414 and tune `src/tape.cpp` against them.
+
+## Preamp clipping: what is sourced and what is assumed
+The MIC/LINE preamps are an NJM2068LD (U101, U301; parts list, service manual p. 19)
+run from the "+9V" rail with a "+4.5V" reference (BALMIC schematic, p. 34), so about
++/-4.5 V about mid-supply. The 414 runs from a 12 V DC adaptor (service manual p. 4);
+the 9 V rail is whatever its regulator delivers, which is not documented here.
+
+Source: Nisshinbo NJM2068 datasheet, Ver.20250218 (typical characteristics, "Maximum
+Output Voltage vs. Supply Voltage", Ta = 25 C), e.g.
+<https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7957/PdfFile_174588.pdf>.
+The numbers below were read off the plotted curves (RL = 2k, to about 0.1 V) by
+locating the axis grid and the curve pixels, so they are readings, not tabulated data:
+
+| Supply | +VOM | -VOM |
+|---|---|---|
+| +/-4 V | +3.5 V | -2.7 V |
+| **+/-4.5 V (the 414)** | **+3.8 V** | **-3.0 V** |
+| +/-5 V | +4.3 V | -3.5 V |
+| +/-15 V | +13.6 V | -13.3 V |
+
+The +/-15 V row agrees with the datasheet's table (VOM +/-12 V min, +/-13.5 V typ,
+RL >= 2k). The RL = 10k curve lies a little above the 2k one at high supply and on top
+of it at low supply, so the 2k figures are used.
+
+What the model does with it (`kNjm2068SwingPos`/`Neg` in `src/circuits.h`, used by the
+MIC/LINE stage in `src/engine.cpp`): the positive peak clips at +3.8 V and the negative at
+-3.0 V. The old symmetric limit was 3.5 V. Effects: clipping starts earlier on the
+negative side (at about 18 mV into a full-gain MIC input, was about 21 mV), and in the
+first few dB of overdrive the distortion is mostly even harmonic (about 1 % second
+harmonic at 22 mV in, 4 % at 26 mV, where the old model gave none). Driven much harder
+the wave approaches a square wave plus a DC offset, which has no even harmonics, so the
+extra colour is in the onset of clipping. Tests: `make test`, "MIC/LINE preamp when pushed".
+
+Still assumed, not sourced:
+* **The shape of the knee.** The graph gives the limits, not how an NJM2068 approaches
+  them. `softClip` keeps its earlier knee (linear to 85 % of the limit, then `tanh`).
+* **Every other stage still uses the old symmetric 3.5 V.** The EQ, buses, master,
+  monitor and effect sends are NJM4565LD (parts list), the headphone amp is an LA6515,
+  and the guitar input is a different stage. Their datasheets have not been pulled, so
+  they are not changed. The 4565 stages are the obvious next step.
+* The exact regulated rail, supply tolerance, temperature, and slew or input overload
+  effects.
+* The XLR front end (NJM2068 U101 on the BALMIC board) is applied as a linear gain and is
+  not clipped on its own.
+

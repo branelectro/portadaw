@@ -7,6 +7,16 @@ namespace ps {
 
 constexpr double kRailSwing = 3.5;   // peak output of a 4565/2068 on the single 9 V rail
 
+// NJM2068 output swing on the 414's 9 V supply (+9V and a +4.5V reference on the
+// schematic, so about +/-4.5 V about mid-supply). Read from the "Maximum Output
+// Voltage vs. Supply Voltage" graph (RL = 2k, 25 C) in the Nisshinbo NJM2068
+// datasheet, Ver.20250218, at a supply of +/-4.5 V: +3.8 V and -3.0 V. The two
+// peaks are not equal, so the preamp clips asymmetrically (even harmonics).
+// The graph gives the limits, not the shape of the knee; that is still assumed
+// (softClip in dsp.h). See docs/MODEL.md.
+constexpr double kNjm2068SwingPos = 3.8;
+constexpr double kNjm2068SwingNeg = 3.0;
+
 // Non-inverting stage whose gain pot sits in the feedback loop:
 //   MIC/LINE: NJM2068, Rf 220k, TRIM 10k (reverse log) + 68R, coupling cap 22u
 //   GUITAR:   NJM062,  Rf 470k, TRIM 10k (reverse log) + 100R, coupling cap 10u

@@ -120,6 +120,37 @@ int main() {
         check("pan hard left: right side is silent, dBV", hard, -200, -75);
     }
 
+    std::printf("MIC/LINE preamp when pushed (NJM2068 output swing, datasheet graph)\n");
+    {
+        // The same primitives the engine uses for the preamp output: the TRIM stage, then the asymmetric clip.
+        const double fs = 96000, f = 1000; const int N = 96000;
+        auto run = [&](double inVolts, double& peakPos, double& peakNeg, double& thd, double& evenShare) {
+            TrimStage t; t.configure(220e3, 68, 22e-6); t.set(1.0, fs);
+            std::vector<double> y(N);
+            for (int i = 0; i < N; ++i)
+                y[i] = softClipAsym(t.process(inVolts * std::sin(2 * kPi * f * i / fs)), kNjm2068SwingPos, kNjm2068SwingNeg);
+            auto mag = [&](int h) { double re = 0, im = 0; for (int i = N / 2; i < N; ++i) { const double ph = 2 * kPi * f * h * i / fs; re += y[i] * std::cos(ph); im += y[i] * std::sin(ph); } return std::hypot(re, im) * 2 / (N / 2); };
+            peakPos = 0; peakNeg = 0; for (int i = N / 2; i < N; ++i) { peakPos = std::max(peakPos, y[i]); peakNeg = std::max(peakNeg, -y[i]); }
+            double all = 0, even = 0; for (int h = 2; h <= 9; ++h) { const double m = mag(h); all += m * m; if (h % 2 == 0) even += m * m; }
+            thd = 100 * std::sqrt(all) / mag(1); evenShare = all > 0 ? even / all : 0;
+        };
+        double pp, pn, thd, ev;
+        check("swing limit, positive peak, V (datasheet graph, +/-4.5 V supply)", kNjm2068SwingPos, 3.6, 4.0);
+        check("swing limit, negative peak, V (datasheet graph, +/-4.5 V supply)", kNjm2068SwingNeg, 2.8, 3.2);
+        run(dbToLin(-45) * std::sqrt(2.0), pp, pn, thd, ev);     // service manual THD point: 15 dB over nominal MIC level, trim up
+        check("MIC at the spec distortion point (-45 dBV in, trim up): preamp THD, % (spec 0.05)", thd, 0, 0.05);
+        run(0.1, pp, pn, thd, ev);                               // 100 mV into a full-gain preamp: well past the rails
+        check("pushed hard: positive peak reaches the +VOM limit, V", pp, 3.6, 3.85);
+        check("pushed hard: negative peak reaches the -VOM limit, V", pn, 2.85, 3.05);
+        check("pushed hard: the two peaks differ (asymmetric clipping), V", pp - pn, 0.5, 1.1);
+        check("pushed hard: it is distorting, THD %", thd, 10, 60);
+        // Just past the onset of clipping only one side is flattened, which makes even harmonics.
+        // (Driven much harder the wave becomes a two-level square wave plus a DC offset, which has none.)
+        run(0.026, pp, pn, thd, ev);
+        check("just clipping (26 mV in): distortion, %", thd, 3, 12);
+        check("just clipping: even harmonics are most of the distortion, share of power", ev, 0.4, 1.0);
+    }
+
     std::printf("Tape (service manual 3-3)\n");
     auto record = [](Bench& b, double f, double dbv, double secs) {
         b.rewind();
