@@ -225,6 +225,12 @@ update the handoff with the landing page, can you also make a rule in the projec
   `pages.yml`. New public pages must be added to the sitemap. Still to do by the
   owner: verify `portadaw.app` in Google Search Console and Bing Webmaster Tools
   (a DNS TXT record at the registrar), submit the sitemap, then post it around.
+* **Current Linux release: v1.0.13** (tagged and published Dec 2026, includes the CSP
+  and SEO changes). Its tarball was searched for the owner's name, username,
+  email and home path and is clean; it is built on a GitHub runner, so files are
+  owned by `runner`. DNS is hosted at Porkbun (the Search Console TXT record goes
+  there). Before this, the latest release had fallen behind at v1.0.9, so tag a
+  release whenever `src/`, `packaging/`, `Makefile` or `VERSION` change.
 
 ## 4. Scope
 
