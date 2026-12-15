@@ -567,6 +567,13 @@ Findings / next steps for the port:
     above the noise, and `test_loopback.mjs` covers hum and noise bursts larger than the signal.
     The result differs between browser launches (88.4 or 99.1 ms here, steady within one launch),
     so measure again after reloading; the app stores the last measurement for the route.
+    DEPLOYED (2026-12-15): https://branelectro.github.io/portadaw/ . `.github/workflows/pages.yml`
+    builds the wasm with the emsdk container (`web/build.sh`), runs `test_loopback.mjs`, copies only
+    the runtime files into `site/` (no tests or sources) and publishes with GitHub Pages
+    (Settings > Pages > Source: GitHub Actions). It runs on every push to main that touches `src/`,
+    `web/`, `VERSION` or `version.sh`. If a file is added that the page loads, add it to the copy
+    list in that workflow. The wasm and `web/version.js` are git-ignored, so they only exist in
+    the published site.
     Hardware testing notes: Playwright adds `--mute-audio` in headless mode, so real output needs
     `ignoreDefaultArgs: ['--mute-audio']`; grant the microphone permission and use
     `--use-fake-ui-for-media-stream` without the fake device flag to reach the real interface.
