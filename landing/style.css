@@ -46,3 +46,5 @@ pre code{background:none;padding:0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{border-bottom:1px solid var(--tint);padding:8px 10px;text-align:left;vertical-align:top}
 @media(max-width:760px){.choose,.features{grid-template-columns:1fr}nav a{margin-left:14px}}
+.manual{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;padding:9px 16px;border:2px dashed var(--navy);border-radius:12px;color:var(--navy);text-decoration:none;font-weight:700;font-size:15px}
+.manual:hover{background:var(--tint);border-style:solid}
