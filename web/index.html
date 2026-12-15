@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PORTADAW 414 MKII (browser proof of concept)</title>
+<style>
+ body{font:15px system-ui,sans-serif;background:#ece6d6;color:#222;max-width:46rem;margin:2rem auto;padding:0 1rem}
+ h1{font-size:1.2rem;letter-spacing:.08em} button{font:inherit;padding:.5rem .9rem;margin:.15rem;border:1px solid #444;background:#fff;border-radius:4px;cursor:pointer}
+ button.on{background:#d33;color:#fff} label{display:block;margin:.5rem 0} input[type=range]{width:14rem;vertical-align:middle}
+ .meters{display:flex;gap:.4rem;height:5rem;align-items:flex-end;margin:.5rem 0} .m{width:1.6rem;background:#333;position:relative;height:100%}
+ .m i{position:absolute;bottom:0;left:0;right:0;background:#3a3;transition:height .05s} pre{background:#fff;padding:.7rem;border:1px solid #bbb}
+ .note{color:#555;font-size:.9rem}
+</style></head><body>
+<h1>PORTADAW 414 MKII &middot; browser proof of concept</h1>
+<p class="note">The real engine (the same C++ as the Linux app) compiled to WebAssembly and running in an AudioWorklet.
+This is one channel strip, to check sound, speed and latency. It is not the full panel yet. <b>Use headphones</b> if you enable the mic.</p>
+<div><button id="start">Start audio</button> <span id="info"></span></div>
+<div id="panel" hidden>
+ <p><button id="tone">Test tone (440 Hz)</button> <button id="mic">Microphone in</button></p>
+ <label>CH 1 TRIM <input type="range" id="trim" min="0" max="1" step="0.001" value="0.5"></label>
+ <label>CH 1 FADER <input type="range" id="fader" min="0" max="1" step="0.001" value="0.8"></label>
+ <label>MASTER <input type="range" id="master" min="0" max="1" step="0.001" value="0.8"></label>
+ <label>MONITOR LEVEL <input type="range" id="mon" min="0" max="1" step="0.001" value="0.8"></label>
+ <label>BDX noise reduction <select id="dbx"><option value="1">ON</option><option value="2">OFF</option></select></label>
+ <p>CH 1 RECORD FUNCTION <select id="recfn"><option value="1">SAFE</option><option value="0">1 (armed)</option></select>
+ &nbsp; CH 1 INPUT <select id="insel"><option value="2">MIC/LINE</option><option value="0">TAPE</option></select></p>
+ <p><button data-cmd="3">&#9664;&#9664; REW</button><button data-cmd="1">&#9654; PLAY</button><button data-cmd="4">FFWD &#9654;&#9654;</button>
+ <button data-cmd="0">&#9632; STOP</button><button data-cmd="2" id="rec">&#9679; REC + PLAY</button></p>
+ <div class="meters" id="meters"></div>
+ <pre id="stat"></pre>
+</div>
+<script type="module">
+import { chCtl, CH, G } from './engine-host.js';
+const $ = id => document.getElementById(id);
+let ctx, node, mic;
+$('start').onclick = async () => {
+  $('start').disabled = true;
+  try {
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+    const module = await WebAssembly.compileStreaming(fetch('portadaw.wasm'));
+    await ctx.audioWorklet.addModule('worklet.js');
+    node = new AudioWorkletNode(ctx, 'portadaw', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
+      processorOptions: { module, tapeSeconds: 120 } });
+    node.connect(ctx.destination);
+    node.port.onmessage = ({ data }) => data.status && show(data.status);
+    $('info').textContent = `running at ${ctx.sampleRate} Hz, output latency ${(ctx.outputLatency * 1000 || ctx.baseLatency * 1000).toFixed(1)} ms`;
+    $('panel').hidden = false;
+    wire(); push();
+  } catch (err) { $('info').textContent = 'Failed: ' + err.message; $('start').disabled = false; }
+};
+const set = (i, v) => node.port.postMessage({ set: [i, v] });
+function push() {
+  set(chCtl(0, CH.TRIM), +$('trim').value); set(chCtl(0, CH.FADER), +$('fader').value);
+  set(G.MASTER, +$('master').value); set(G.MONITOR_LEVEL, +$('mon').value); set(G.DBX_SW, +$('dbx').value);
+  set(chCtl(0, CH.REC_FN), +$('recfn').value); set(chCtl(0, CH.INPUT_SEL), +$('insel').value);
+  set(chCtl(0, CH.PAN), 0.5);
+}
+function wire() {
+  for (const id of ['trim', 'fader', 'master', 'mon', 'dbx', 'recfn', 'insel']) $(id).oninput = push;
+  for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => node.port.postMessage({ send: +b.dataset.cmd });
+  let tone = false; $('tone').onclick = () => { tone = !tone; $('tone').classList.toggle('on', tone); node.port.postMessage({ tone }); node.port.postMessage({ mic: !!mic }); };
+  $('mic').onclick = async () => {
+    if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; node.port.postMessage({ mic: false }); $('mic').classList.remove('on'); return; }
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+      ctx.createMediaStreamSource(mic).connect(node);
+      node.port.postMessage({ mic: true }); $('mic').classList.add('on');
+    } catch (err) { $('info').textContent = 'Microphone: ' + err.message; }
+  };
+  for (let i = 0; i < 4; i++) $('meters').insertAdjacentHTML('beforeend', `<div class="m"><i id="m${i}"></i></div>`);
+}
+function show(s) {
+  const T = ['STOP', 'PLAY', 'RECORD', 'REW', 'FFWD'];
+  $('rec').classList.toggle('on', s[0] === 2);
+  for (let i = 0; i < 4; i++) $('m' + i).style.height = Math.min(100, s[6 + i] * 70) + '%';
+  $('stat').textContent = `transport ${T[s[0]]}${s[1] ? ' (paused)' : ''}   counter ${String(s[2]).padStart(4, '0')}   tape ${s[3].toFixed(1)} s\n` +
+    `recording tracks: ${[0, 1, 2, 3].filter(i => s[10 + i]).map(i => i + 1).join(' ') || 'none'}   clip ${s[5] ? 'YES' : 'no'}`;
+}
+</script></body></html>

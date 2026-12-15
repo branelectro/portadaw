@@ -1,7 +1,7 @@
 # PORTADAW 414 MKII (BRANELECTRO): project handoff
 
 Read this first. It is written so that a model (or person) with no memory of the
-original chat can continue the work. Last updated 2026-12-14.
+original chat can continue the work. Last updated 2026-12-15.
 
 Project folder: `Portastudio DAW` (wherever the owner keeps it).
 The project was first built in `Portastudio DAW (2)`, and the owner's messages
@@ -168,6 +168,10 @@ I'm curious if it's possible to make this daw browser based instead of something
 
 ~~~~text
 yes please, add it to the handoff but don't start the test, I'd like to hand this off to a new chat to start fresh
+~~~~
+
+~~~~text
+ok so I'd like to create a browser based version that can run entirely in the browser. I believe the handoff should reflect this, but let me know if you need more information. Basically I'd just like to not have to download and install the app and just be able to run it directly in the browser
 ~~~~
 
 ---
@@ -441,8 +445,37 @@ Remaining plan steps:
    AI-generated material and forbids AI-written manifests/submission text, so the
    owner would write the manifest and submission themselves.
 
-Browser version (owner asked 2026-12-15; discussed, NOT started; the owner wants a
-fresh chat to begin it, so do not start unprompted). Idea: a static web app on
+Browser version (owner asked 2026-12-15, then said in a fresh chat to go ahead: the goal is
+to run the whole app in the browser with nothing to download or install).
+STATUS 2026-12-15: proof of concept built and checked, in `web/`:
+* `web/wasm_api.cpp`: flat C API over `ps::Engine` (also builds natively).
+* `web/build.sh`: compiles engine + tape to `web/portadaw.wasm` (67 KB, standalone wasm,
+  one trivial import) with the official emsdk container via podman/docker; no local
+  Emscripten. The wasm is git-ignored (build it; CI should build it for Pages).
+* `src/tape.cpp`: libsndfile load/save is skipped under `-DPORTADAW_WEB`; everything else
+  is the unchanged engine, so the sound is the same code.
+* `web/engine-host.js`: loads the wasm and mirrors the control/jack/command numbering of
+  `src/engine.h` (it checks the counts at load; update it if `engine.h` enums change).
+* `web/worklet.js` + `web/index.html`: AudioWorklet running the engine; one channel strip
+  (mic or 440 Hz tone -> CH1 -> monitor/phones), trim/fader/master/monitor, BDX, record
+  function, transport, meters. Serve it over http(s): `cd web && python3 -m http.server`,
+  open `localhost:8000` in Chrome. NOT yet heard by the owner: tell them to use headphones.
+* Parity check: `web/parity.cpp` (native) and `web/test_wasm.mjs` (node) run the same
+  record-then-playback scenario. Both print live -31.737, record -31.738, tape -30.942 dBV
+  (identical to 3 decimals), and the wasm runs ~15x faster than real time in node.
+  Native: `g++ -O2 -std=c++20 -DPORTADAW_WEB web/parity.cpp web/wasm_api.cpp src/engine.cpp src/tape.cpp`.
+  Wasm: `./web/build.sh && node web/test_wasm.mjs`.
+Findings / next steps for the port:
+* A C-60 tape is calloc'd whole (about 690 MB per tape in memory), too big for wasm32/browsers.
+  The POC uses a 120 s tape (92 MB). The real port needs a chunked/sparse tape store
+  (e.g. 10 s blocks allocated on first write) with persistence in OPFS/IndexedDB; this
+  touches `Tape` (`data[]` is read directly by `engine.cpp` and `export.cpp`).
+* Not done: full panel port (`gui.cpp` Cairo -> canvas), multi-channel input and device
+  choice, round-trip latency calibration for overdubs (`pd_latency` exists, nothing sets it),
+  tape save/load/export, GitHub Pages deploy + PWA, other browsers.
+* The POC page has not been run in a real browser by anyone yet; only the wasm engine
+  (node) and JS syntax were checked.
+Original plan notes (still the design): Idea: a static web app on
 GitHub Pages (free, no install, runs on Windows/Mac/Linux/Chromebook; installable
 as a PWA with the new icon). It would likely replace steps 5-6 below as the way to
 reach Mac and Windows users, while the Linux download stays the best-sounding build.

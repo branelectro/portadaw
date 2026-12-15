@@ -2,7 +2,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <new>
+#ifndef PORTADAW_WEB
 #include <sndfile.h>
+#endif
 
 namespace ps {
 
@@ -24,6 +26,7 @@ void Tape::create(int cassette) {
     position = 0; counterZero = 0; protect = false; dirty = false; path.clear();
 }
 
+#ifndef PORTADAW_WEB   // the browser build keeps tapes in browser storage instead
 // A blank tape file is a 4-channel float WAV of the recorded part; the deck
 // state rides along in the comment string.
 bool Tape::load(const std::string& file, std::string& err) {
@@ -88,6 +91,8 @@ bool Tape::save(const std::string& file, std::string& err) {
     dirty = false;
     return true;
 }
+
+#endif // PORTADAW_WEB
 
 // ---- reel geometry ---------------------------------------------------------
 
