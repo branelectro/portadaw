@@ -246,10 +246,14 @@ update the handoff with the landing page, can you also make a rule in the projec
   the MIC/LINE preamp now clips asymmetrically (+3.8 V / -3.0 V) from the NJM2068
   datasheet's swing curve at the 414's 9 V supply, instead of a generic symmetric
   3.5 V, and the NJM4565 stages (EQ, buses, master, effects, monitor copies) clip at
-  +3.9 V / -3.2 V, the datasheet's RL = 400 ohm graph (+3.2 / -2.6) corrected to a light load (an estimate; v1.0.15 shipped the uncorrected 3.2 / 2.6) Evidence and what is
+  +3.9 V / -3.2 V, the datasheet's RL = 400 ohm graph (+3.2 / -2.6) corrected to a light load (an estimate; v1.0.15 shipped the uncorrected 3.2 / 2.6, v1.0.16 onwards the corrected values) Evidence and what is
   still assumed (knee shape, the 400 ohm load, tape amps, guitar input, LA6515
   headphone amp) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
   follow only factually sourced data until they can measure a real unit.
+* **Latency note on the landing page:** the Browser version card says browsers add audio
+  delay and points to the Linux version for the lowest latency. Do not promise "zero"
+  latency: the browser round trip was measured at about 100 ms on the owner's machine,
+  and the Linux version still has the interface's own delay.
 * **Website images carry no version number.** `landing/panel.png` is rendered with
   `./build/portadaw414 --screenshot landing/panel.png --no-version` (use a throwaway
   `HOME`), and `landing/share.png` is that panel letterboxed on #10141a at 1200x630.
@@ -437,7 +441,7 @@ Nothing here was requested; do not start on it unprompted.
   Possible follow-ups, all in `docs/MODEL.md`, "Preamp clipping":
   * no lighter-load figure exists in either datasheet revision (only +/-15 V data for
     other loads), so the +3.9 V / -3.2 V in the code is a derived estimate (see
-    `docs/MODEL.md`); it was applied locally and is NOT yet published; replace it with
+    `docs/MODEL.md`); it is published in the Linux release and the site; replace it with
     a reading if one is ever found;
   * confirm from the mixer schematic (p. 26) that U152A/B are the effects buses, which
     was inferred;
