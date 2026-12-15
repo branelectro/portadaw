@@ -312,6 +312,24 @@ Agreed plan, not started (do in this order, and ask before publishing anything):
    AI-generated material and forbids AI-written manifests/submission text, so the
    owner would write the manifest and submission themselves.
 
+Later, after the Linux release (discussed with the owner; not started, do not
+begin unprompted):
+5. Cross-platform audio. Only `src/audio.cpp` and `src/audio.h` (about 180 lines)
+   touch JACK; the engine, tape, circuits, export and drawing code are portable
+   (the only other Linux-specific bits are `<unistd.h>` in `audio.cpp`, `<sys/stat.h>`
+   in `gui.cpp`, and the `~/.config` and `~/Documents` paths). Replace JACK with a
+   cross-platform library (PortAudio or miniaudio) behind the same interface.
+   This also helps Linux users without JACK/PipeWire. The click-a-jack patching
+   needs its own routing screen (device inputs/outputs per jack) because it is
+   modelled on JACK ports today.
+6. Windows, then macOS. Build all three in GitHub Actions (free runners), so no
+   Mac or PC is needed to build. Real hardware testers are needed for audio
+   (crackle, device names, latency). Mac needs an app bundle and disk image, built
+   for Intel and Apple Silicon. Signing is optional: Apple notarization costs
+   about $99/year; a Windows certificate about $100-400/year; unsigned builds
+   show security warnings, so the README would need a short note.
+   Settings/tapes paths need per-OS locations.
+
 Naming notes: on-screen and manual text says "BDX" where the original says
 "dbx" (code names such as `DBX_SW` and the saved setting key `dbx` are unchanged
 on purpose). The mark under the tape deck is lowercase "bdx" drawn by
