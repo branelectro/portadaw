@@ -2,6 +2,7 @@
 // native parity test. Everything the AudioWorklet needs goes through here.
 #include <cstdlib>
 #include <memory>
+#include <cmath>
 #include "../src/engine.h"
 
 #ifdef __EMSCRIPTEN__
@@ -53,6 +54,7 @@ API const double* pd_tape_state() {
     g_state[3] = g_tape.protect ? 1 : 0; g_state[4] = double(g_tape.used); g_state[5] = double(g_tape.length);
     return g_state;
 }
+API void pd_tape_protect(int on) { g_tape.protect = on != 0; }
 API void pd_tape_restore(double position, double counterZero, int protect, double used) {
     g_tape.position = position; g_tape.counterZero = counterZero; g_tape.protect = protect != 0;
     g_tape.used = static_cast<long>(used);
@@ -103,7 +105,24 @@ API void pd_process(int frames) {
     g_engine->process(ip, op, frames);
 }
 
-// transport, paused, counter, position (s), speed, clip, meters x4, recording x4
+// ---- panel readouts (no engine needed) ---------------------------------------
+// Gain of the channel EQ at frequency f (Hz) for the two knob positions, in dB.
+API double pd_eq_db(double hi, double lo, double f) {
+    Equalizer q;
+    q.set(hi, lo, 96000);
+    double a = 0, b = 0;
+    for (int i = 0; i < 4000; ++i) {
+        const double x = std::sin(2 * kPi * f * i / 96000.0), y = q.process(x);
+        if (i >= 2080) { a += y * y; b += x * x; }
+    }
+    return 10 * std::log10(a / b);
+}
+// TRIM knob gain in dB: which = 0 for the channel TRIMs, 1 for the guitar TRIM.
+API double pd_trim_db(int which, double v) {
+    return linToDb(which ? TrimStage::midbandGain(v, 470e3, 100) : TrimStage::midbandGain(v, 220e3, 68));
+}
+
+// transport, paused, counter, position (s), speed, clip, meters x4, recording x4, zero LED, zero seeking
 API const float* pd_status() {
     const Status& s = g_engine->status;
     g_status[0] = float(s.transport.load());
@@ -113,5 +132,7 @@ API const float* pd_status() {
     g_status[4] = s.speed.load();
     g_status[5] = s.clip ? 1.f : 0.f;
     for (int i = 0; i < 4; ++i) { g_status[6 + i] = s.meter[i].load(); g_status[10 + i] = s.recording[i] ? 1.f : 0.f; }
+    g_status[14] = s.zeroLed ? 1.f : 0.f;
+    g_status[15] = s.zeroSeeking ? 1.f : 0.f;
     return g_status;
 }

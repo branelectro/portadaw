@@ -1,156 +1,85 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PORTADAW 414 MKII (browser proof of concept)</title>
+<title>PORTADAW 414 MKII</title>
+<link rel="icon" href="data:,">
 <style>
- body{font:15px system-ui,sans-serif;background:#ece6d6;color:#222;max-width:46rem;margin:2rem auto;padding:0 1rem}
- h1{font-size:1.2rem;letter-spacing:.08em} button{font:inherit;padding:.5rem .9rem;margin:.15rem;border:1px solid #444;background:#fff;border-radius:4px;cursor:pointer}
- button.on{background:#d33;color:#fff} label{display:block;margin:.5rem 0} input[type=range]{width:14rem;vertical-align:middle}
- .meters{display:flex;gap:.4rem;height:5rem;align-items:flex-end;margin:.5rem 0} .m{width:1.6rem;background:#333;position:relative;height:100%}
- .m i{position:absolute;bottom:0;left:0;right:0;background:#3a3;transition:height .05s} pre{background:#fff;padding:.7rem;border:1px solid #bbb}
- .note{color:#555;font-size:.9rem}
+ *{box-sizing:border-box} [hidden]{display:none !important}
+ html,body{height:100%;margin:0;background:#171b20;color:#dfe8ee;font:14px system-ui,sans-serif}
+ body{display:flex;flex-direction:column}
+ header{display:flex;align-items:center;gap:.5rem;padding:.35rem .7rem;background:#10141a;border-bottom:1px solid #2b3138}
+ header b{letter-spacing:.08em;margin-right:.8rem}
+ button,select,input{font:inherit}
+ header button{background:#2b3138;color:#dfe8ee;border:1px solid #3d454d;border-radius:5px;padding:.3rem .8rem;cursor:pointer}
+ header button:hover{background:#38414a}
+ main{flex:1;min-height:0}
+ canvas#panel{width:100%;height:100%;display:block;outline:none}
+ #overlay{position:fixed;inset:0;background:#171b20ee;display:flex;align-items:center;justify-content:center;z-index:5}
+ #overlay .card{background:#2b3a4a;border:1px solid #46729a;border-radius:10px;padding:1.6rem 2rem;max-width:34rem;text-align:center}
+ #overlay h1{margin:.2rem 0 .6rem;font-size:1.3rem;letter-spacing:.1em} #overlay p{color:#b9c8d4;line-height:1.45}
+ #overlay button{display:block;width:100%;margin:.5rem 0;padding:.7rem;border-radius:6px;border:1px solid #6f9fd8;background:#46729a;color:#fff;cursor:pointer;font-size:1rem}
+ #overlay button.alt{background:transparent}
+ #overlay button:disabled{opacity:.5}
+ .menu{position:fixed;z-index:20;background:#10151b;border:1px solid #46729a;border-radius:6px;padding:.25rem;min-width:15rem;box-shadow:0 6px 22px #0008}
+ .menu .mitem{display:block;width:100%;text-align:left;background:none;border:0;color:#dfe8ee;padding:.35rem .7rem;border-radius:4px;cursor:pointer}
+ .menu .mitem:hover:not(:disabled){background:#2f506f} .menu .mitem:disabled{color:#667}
+ .menu .mhead{padding:.3rem .7rem;color:#9fb7ca;font-size:.85rem} .menu hr{border:0;border-top:1px solid #2b3138;margin:.25rem 0}
+ dialog{background:#1e2832;color:#dfe8ee;border:1px solid #46729a;border-radius:10px;padding:1.2rem 1.5rem;max-width:min(52rem,94vw)}
+ dialog::backdrop{background:#000a} dialog h3{margin-top:0} dialog label{display:block;margin:.45rem 0}
+ dialog button,dialog select,dialog input{background:#2b3a4a;color:#dfe8ee;border:1px solid #46729a;border-radius:5px;padding:.3rem .7rem}
+ dialog button{cursor:pointer} .note{color:#9fb7ca;font-size:.88rem}
+ .pbcols{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem} .pbg{display:grid;grid-template-columns:auto 1fr;gap:.3rem .7rem;align-items:center}
+ .trow{display:flex;gap:.5rem;align-items:center;margin:.3rem 0} .trow span{flex:1}
+ #toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:#10151b;border:1px solid #ffc43d;color:#ffc43d;padding:.5rem 1rem;border-radius:6px;z-index:30}
 </style></head><body>
-<h1>PORTADAW 414 MKII &middot; browser proof of concept</h1>
-<p class="note">The real engine (the same C++ as the Linux app) compiled to WebAssembly and running in an AudioWorklet.
-This is one channel strip, to check sound, speed and latency. It is not the full panel yet. <b>Use headphones</b> if you enable the mic.</p>
-<div><button id="start">Start audio</button> <span id="info"></span></div>
-<div id="panel" hidden>
- <p><b>TAPE</b> <select id="tapes"></select> <button id="open">Load</button> <button id="del">Delete</button>
- &nbsp; <select id="ctype"><option value="60">C-60</option><option value="46">C-46</option><option value="90">C-90</option></select>
- <button id="new">New tape</button> <span class="note" id="saved"></span></p>
- <p><button id="tone">Test tone (440 Hz)</button> <button id="mic">Microphone in</button></p>
- <label>CH 1 TRIM <input type="range" id="trim" min="0" max="1" step="0.001" value="0.5"></label>
- <label>CH 1 FADER <input type="range" id="fader" min="0" max="1" step="0.001" value="0.8"></label>
- <label>MASTER <input type="range" id="master" min="0" max="1" step="0.001" value="0.8"></label>
- <label>MONITOR LEVEL <input type="range" id="mon" min="0" max="1" step="0.001" value="0.8"></label>
- <label>BDX noise reduction <select id="dbx"><option value="1">ON</option><option value="2">OFF</option></select></label>
- <p>CH 1 RECORD FUNCTION <select id="recfn"><option value="1">SAFE</option><option value="0">1 (armed)</option></select>
- &nbsp; CH 1 INPUT <select id="insel"><option value="2">MIC/LINE</option><option value="0">TAPE</option></select></p>
- <p><button id="eject">&#9167; EJECT (export stereo mix)</button></p>
- <dialog id="ejdlg"><form method="dialog"><h3>Eject: mix down to stereo</h3>
-  <label><input type="radio" name="kind" value="whole" checked> Whole tape through the mixer as it is set now <span id="wholeinfo"></span></label>
-  <label><input type="radio" name="kind" value="last"> Last playback pass, with every fader and knob move you made <span id="lastinfo"></span></label>
-  <label>Format <select id="fmt"><option value="wav24">WAV, 24-bit</option><option value="wav16">WAV, 16-bit</option><option value="mp3">MP3, 192 kbps</option></select></label>
-  <label><input type="checkbox" id="norm"> Raise the level so the loudest peak is -1 dBFS</label>
-  <p class="note">Set INPUT to TAPE on the channels you want in a whole-tape mix.</p>
-  <progress id="prog" max="1" value="0" hidden style="width:100%"></progress> <div id="progtxt" class="note"></div>
-  <p><button id="go" value="go">Export</button> <button id="cancel" value="cancel">Close</button></p></form></dialog>
- <p><button data-cmd="3">&#9664;&#9664; REW</button><button data-cmd="1">&#9654; PLAY</button><button data-cmd="4">FFWD &#9654;&#9654;</button>
- <button data-cmd="0">&#9632; STOP</button><button data-cmd="2" id="rec">&#9679; REC + PLAY</button></p>
- <div class="meters" id="meters"></div>
- <pre id="stat"></pre>
-</div>
-<script type="module">
-import { chCtl, CH, G } from './engine-host.js';
-import { TapeStore, IndexedDbBackend } from './tape-store.js';
-import { TapeSession } from './tape-session.js';
-import { runExport } from './export.js';
-const $ = id => document.getElementById(id);
-let ctx, node, mic, session, store, lastCap = 0;
-$('start').onclick = async () => {
-  $('start').disabled = true;
-  try {
-    ctx = new AudioContext({ latencyHint: 'interactive' });
-    const module = await WebAssembly.compileStreaming(fetch('portadaw.wasm'));
-    await ctx.audioWorklet.addModule('worklet.js');
-    node = new AudioWorkletNode(ctx, 'portadaw', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
-      processorOptions: { module, cassette: 60 } });
-    node.connect(ctx.destination);
-    node.port.onmessage = ({ data }) => { if (data.status) { lastCap = data.cap; show(data.status); } };
-    $('info').textContent = `running at ${ctx.sampleRate} Hz, output latency ${(ctx.outputLatency * 1000 || ctx.baseLatency * 1000).toFixed(1)} ms`;
-    $('panel').hidden = false;
-    wire(); push();
-    store = new TapeStore(new IndexedDbBackend());
-    session = new TapeSession(node, store);
-    session.onSaved = () => { $('saved').textContent = 'saved to this browser ' + new Date().toLocaleTimeString(); };
-    window.portadaw = { ctx, node, session, store };
-    navigator.storage?.persist?.();
-    const last = localStorage.getItem('portadaw.lastTape');
-    const tapes = await store.list();
-    if (last && tapes.some(t => t.id === last)) await session.open(last);
-    else await session.newTape('Tape 1', 60);
-    await refreshTapes(); wireTapes();
-  } catch (err) { $('info').textContent = 'Failed: ' + err.message; $('start').disabled = false; }
-};
-const set = (i, v) => node.port.postMessage({ set: [i, v] });
-function push() {
-  set(chCtl(0, CH.TRIM), +$('trim').value); set(chCtl(0, CH.FADER), +$('fader').value);
-  set(G.MASTER, +$('master').value); set(G.MONITOR_LEVEL, +$('mon').value); set(G.DBX_SW, +$('dbx').value);
-  set(chCtl(0, CH.REC_FN), +$('recfn').value); set(chCtl(0, CH.INPUT_SEL), +$('insel').value);
-  set(chCtl(0, CH.PAN), 0.5);
-}
-function wire() {
-  for (const id of ['trim', 'fader', 'master', 'mon', 'dbx', 'recfn', 'insel']) $(id).oninput = push;
-  for (const b of document.querySelectorAll('[data-cmd]')) b.onclick = () => node.port.postMessage({ send: +b.dataset.cmd });
-  let tone = false; $('tone').onclick = () => { tone = !tone; $('tone').classList.toggle('on', tone); node.port.postMessage({ tone }); node.port.postMessage({ mic: !!mic }); };
-  $('mic').onclick = async () => {
-    if (mic) { mic.getTracks().forEach(t => t.stop()); mic = null; node.port.postMessage({ mic: false }); $('mic').classList.remove('on'); return; }
-    try {
-      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-      ctx.createMediaStreamSource(mic).connect(node);
-      node.port.postMessage({ mic: true }); $('mic').classList.add('on');
-    } catch (err) { $('info').textContent = 'Microphone: ' + err.message; }
-  };
-  for (let i = 0; i < 4; i++) $('meters').insertAdjacentHTML('beforeend', `<div class="m"><i id="m${i}"></i></div>`);
-}
-const label = t => `${t.name} (C-${t.type}, ${(t.used / 48000 / 60).toFixed(1)} min)`;
-async function refreshTapes() {
-  const tapes = await store.list();
-  $('tapes').innerHTML = tapes.map(t => `<option value="${t.id}">${label(t).replace(/</g, '&lt;')}</option>`).join('');
-  if (session.id) $('tapes').value = session.id;
-  localStorage.setItem('portadaw.lastTape', session.id || '');
-  const e = await navigator.storage?.estimate?.();
-  if (e) $('saved').title = `browser storage: ${(e.usage / 1048576).toFixed(0)} MB used of ${(e.quota / 1048576).toFixed(0)} MB`;
-}
-function wireEject() {
-  const dlg = $('ejdlg');
-  $('eject').onclick = async () => {
-    node.port.postMessage({ send: 0 });
-    await session.flush();
-    const m = await store.meta(session.id), whole = m.used / 48000;
-    const mmss = x => `(${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')})`;
-    $('wholeinfo').textContent = mmss(whole); $('lastinfo').textContent = mmss(lastCap || 0);
-    dlg.querySelector('[value=whole]').disabled = whole < 0.2;
-    dlg.querySelector('[value=last]').disabled = !(lastCap > 0.5);
-    dlg.querySelector(lastCap > 0.5 ? '[value=last]' : '[value=whole]').checked = true;
-    $('prog').hidden = true; $('progtxt').textContent = '';
-    dlg.showModal();
-  };
-  $('cancel').onclick = e => { e.preventDefault(); dlg.close(); };
-  $('go').onclick = async e => {
-    e.preventDefault();
-    const kind = dlg.querySelector('[name=kind]:checked').value;
-    $('go').disabled = true; $('prog').hidden = false;
-    try {
-      const m = await store.meta(session.id);
-      const { blob, name } = await runExport({ node, session, kind, format: $('fmt').value, normalise: $('norm').checked,
-        tapeName: m.name, onProgress: (f, label) => { $('prog').value = f; $('progtxt').textContent = label; } });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      $('progtxt').textContent = `Saved ${name} (${(blob.size / 1048576).toFixed(1)} MB)`;
-    } catch (err) { $('progtxt').textContent = 'Could not export: ' + err.message; }
-    $('go').disabled = false;
-  };
-}
-function wireTapes() {
-  wireEject();
-  $('new').onclick = async () => { const n = await store.list(); await session.newTape(`Tape ${n.length + 1}`, +$('ctype').value); await refreshTapes(); };
-  $('open').onclick = async () => { await session.open($('tapes').value); await refreshTapes(); };
-  $('del').onclick = async () => {
-    const id = $('tapes').value;
-    if (!id || !confirm('Delete this tape from this browser? Its recording cannot be recovered.')) return;
-    await session.remove(id);
-    const left = await store.list();
-    if (left.length) await session.open(left[0].id); else await session.newTape('Tape 1', 60);
-    await refreshTapes();
-  };
-  setInterval(refreshTapes, 5000);
-}
-function show(s) {
-  const T = ['STOP', 'PLAY', 'RECORD', 'REW', 'FFWD'];
-  $('rec').classList.toggle('on', s[0] === 2);
-  for (let i = 0; i < 4; i++) $('m' + i).style.height = Math.min(100, s[6 + i] * 70) + '%';
-  $('stat').textContent = `transport ${T[s[0]]}${s[1] ? ' (paused)' : ''}   counter ${String(s[2]).padStart(4, '0')}   tape ${s[3].toFixed(1)} s\n` +
-    `recording tracks: ${[0, 1, 2, 3].filter(i => s[10 + i]).map(i => i + 1).join(' ') || 'none'}   clip ${s[5] ? 'YES' : 'no'}`;
-}
-</script></body></html>
+<header><b id="title">PORTADAW 414 MKII</b>
+ <button id="menu-tape">Tape</button><button id="menu-setup">Setup</button></header>
+<main><canvas id="panel" tabindex="0"></canvas></main>
+
+<div id="overlay"><div class="card">
+ <h1>PORTADAW 414 MKII</h1>
+ <p>A four-track cassette recorder, in your browser. Nothing to install: your recordings stay in this browser.</p>
+ <button id="startbtn" disabled>Power up</button>
+ <button id="startmic" class="alt" disabled>Power up and use my microphone / audio interface</button>
+ <p class="note" id="startmsg">Use headphones when a microphone is on.</p>
+</div></div>
+
+<dialog id="ejdlg"><form method="dialog"><h3>Eject: mix down to stereo</h3>
+ <label><input type="radio" name="kind" value="whole" checked> Whole tape through the mixer as it is set now <span id="wholeinfo"></span></label>
+ <label><input type="radio" name="kind" value="last"> Last playback pass, with every fader and knob move you made <span id="lastinfo"></span></label>
+ <label>Format <select id="fmt"><option value="wav24">WAV, 24-bit</option><option value="wav16">WAV, 16-bit</option><option value="mp3">MP3, 192 kbps</option></select></label>
+ <label><input type="checkbox" id="norm"> Raise the level so the loudest peak is -1 dBFS</label>
+ <p class="note">Set INPUT to TAPE on the channels you want in a whole-tape mix.</p>
+ <progress id="prog" max="1" value="0" hidden style="width:100%"></progress> <div id="progtxt" class="note"></div>
+ <p><button id="go" value="go">Export</button> <button id="cancel" value="cancel">Close</button></p></form></dialog>
+
+<dialog id="pbdlg"><form method="dialog"><h3>Patch bay</h3>
+ <div class="pbcols">
+  <div><label>Audio input <select id="pbin"></select> <button id="pbuse" type="button">Use input</button></label>
+   <div class="note" id="pbinfo"></div><div class="pbg" id="pbgrid"></div></div>
+  <div><label>Audio output <select id="pbout"></select></label>
+   <div class="note" id="pboutinfo"></div><div class="pbg" id="pbogrid"></div></div>
+ </div>
+ <p class="note">Tip: click any jack on the recorder to patch just that one. Set PHONES to your speakers or headphones.
+ There is no phantom power, as on the original. Browsers may limit how many channels an interface shows.</p>
+ <p><button id="pbclose">Close</button></p></form></dialog>
+
+<dialog id="ltdlg"><form method="dialog"><h3>Overdub timing</h3>
+ <p id="ltinfo"></p><label>Extra offset (ms) <input id="ltms" type="number" step="0.5" min="-50" max="200"></label>
+ <p><button id="ltok" value="ok">OK</button> <button id="ltcancel">Cancel</button></p></form></dialog>
+
+<dialog id="tapesdlg"><form method="dialog"><h3>Saved tapes</h3><div id="tapelist"></div><p class="note" id="tapesinfo"></p>
+ <p><button id="tapesclose">Close</button></p></form></dialog>
+
+<dialog id="guidedlg"><form method="dialog"><h3>Quick guide</h3>
+ <p><b>PATCH:</b> click a jack (MIC/LINE IN, PHONES, the rear panel) and pick an interface channel, or use PATCH BAY.</p>
+ <p><b>MOUSE:</b> drag knobs and sliders up and down, or scroll. Shift makes it fine. Double-click resets.</p>
+ <p><b>RECORD:</b> set INPUT to MIC/LINE, set RECORD FUNCTION (number = that channel only, L/R = stereo mix), raise TRIM and the fader, then press RECORD and PLAY.</p>
+ <p><b>MONITOR:</b> press L-R, turn the monitor knob up. To hear the tape while overdubbing, set the small switch to TAPE CUE, press the lowest MONITOR button and use the EFFECT 2/TAPE CUE knobs.</p>
+ <p><b>BOUNCE:</b> INPUT to TAPE, PAN to one side, set the destination track to that side (L or R), record.</p>
+ <p><b>EJECT:</b> exports the stereo mix.</p>
+ <p><b>KEYS:</b> Space play/stop · R record · P pause · Left/Right wind · F punch in/out (footswitch) · E eject.</p>
+ <p><button id="guideclose">Close</button></p></form></dialog>
+<div id="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body></html>

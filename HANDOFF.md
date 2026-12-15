@@ -458,8 +458,9 @@ STATUS 2026-12-15: proof of concept built and checked, in `web/`:
   `src/engine.h` (it checks the counts at load; update it if `engine.h` enums change).
 * `web/worklet.js` + `web/index.html`: AudioWorklet running the engine; one channel strip
   (mic or 440 Hz tone -> CH1 -> monitor/phones), trim/fader/master/monitor, BDX, record
-  function, transport, meters. Serve it over http(s): `cd web && python3 -m http.server`,
-  open `localhost:8000` in Chrome. NOT yet heard by the owner: tell them to use headphones.
+  function, transport, meters (this POC page was replaced by the full panel above).
+  Serve `web/` over http(s) to try it: `cd web && python3 -m http.server`, open `localhost:8000`
+  in Chrome (run `./web/build.sh` first; needs podman or docker).
 * Parity check: `web/parity.cpp` (native) and `web/test_wasm.mjs` (node) run the same
   record-then-playback scenario. Both print live -31.737, record -31.738, tape -30.942 dBV
   (identical to 3 decimals), and the wasm runs ~15x faster than real time in node.
@@ -513,11 +514,38 @@ Findings / next steps for the port:
     src/tape.cpp src/export.cpp $(pkg-config --cflags --libs sndfile)` (no -DPORTADAW_WEB).
   - So in the browser: record on any tape (C-46/60/90), then EJECT to download the stereo mix
     of the whole tape, or of the last playback pass.
-* Not done: full panel port (`gui.cpp` Cairo -> canvas), multi-channel input and device
-  choice, round-trip latency calibration for overdubs (`pd_latency` exists, nothing sets it),
-  FLAC export, GitHub Pages deploy + PWA, other browsers.
-* The POC page has not been run in a real browser by anyone yet; only the wasm engine
-  (node) and JS syntax were checked.
+* DONE 2026-12-15, panel port (`web/panel.js`, `web/wordmarks.js`, `web/app.js`, `web/index.html`):
+  the browser app now shows the full 414 MKII panel on a canvas, replacing the one-strip test
+  page. `panel.js` is a 1:1 port of the Cairo drawing and input in `src/gui.cpp` (same
+  coordinates, widgets, colours, knob/fader/switch/key behaviour, record latch and "No track
+  armed" note, tooltips with dB readouts from wasm helpers, reels, counter, LEDs, keyboard
+  shortcuts, drag/shift-fine/scroll/double-click). `wordmarks.js` ports `src/wordmark.h`.
+  **Keep `panel.js`/`wordmarks.js` in step with `gui.cpp`/`wordmark.h` when the panel changes.**
+  Rendered side by side with `./build/portadaw414 --screenshot` they match; the only visible
+  difference is the browser's text font being slightly wider.
+  - Controls: values live in the page (`panel.ctl`), pushed to the worklet, saved in
+    localStorage (`portadaw.settings`) with the routing; defaults come from the engine
+    (`pd_ctl_default`). POWER always starts on.
+  - Audio routing replaces JACK: the worklet has a 16-channel input and 16-channel output bus.
+    `setup.inMap[jack]` / `outMap[jack]` pick the bus channel for each of the 13 input and 9
+    output jacks; click a jack for a menu (channel, "what is plugged in", level correction) or
+    use PATCH BAY. "Power up and use my microphone / audio interface" asks for input at once;
+    otherwise inputs open from the patch bay ("Use input"). Output device uses `setSinkId`
+    (Chrome); PHONES L/R default to outputs 1-2. Channel counts are what the browser reports.
+  - Menus: Tape (new C-46/60/90, insert saved, label, record-protect tabs, eject) and Setup
+    (patch bay, overdub timing, test tone into MIC/LINE 1, zero controls, quick guide).
+  - Overdub timing: `pd_latency` is now set from `baseLatency + outputLatency + input track
+    latency + user offset`; there is NO measured loopback calibration yet.
+  - Tests: `web/test_browser.mjs` now drives the real panel (mouse drag/scroll/double-click,
+    switches, keys, menus, patch bay, record, reload, restore, playback, all export formats,
+    tape menu). 40 checks pass in headless Chromium. Note it needs ~150 ms between key clicks
+    (status feed is 40 Hz); a human is never that fast.
+  - The version shown is `./version.sh` at build time (`web/version.js`, written by
+    `web/build.sh`, git-ignored). `version.sh` does not count changes under `web/`.
+* Not done: latency calibration by measurement, tape file import/export (backup and for the
+  Linux app), FLAC export, GitHub Pages deploy + PWA, touch/mobile layout, Firefox/Safari and
+  real-hardware testing (multi-channel interfaces, headphone output, mic latency, long takes).
+* Only headless Chromium has run the browser app; the owner has not yet tried it on a real machine.
 Original plan notes (still the design): Idea: a static web app on
 GitHub Pages (free, no install, runs on Windows/Mac/Linux/Chromebook; installable
 as a PWA with the new icon). It would likely replace steps 5-6 below as the way to

@@ -30,6 +30,13 @@ export function createEngine(module, sampleRate, tapeSeconds) {
     input: (jack, frames) => view(x.pd_in(jack), frames),
     output: (jack, frames) => view(x.pd_out(jack), frames),
     process: x.pd_process,
-    status: () => view(x.pd_status(), 14),
+    status: () => view(x.pd_status(), 16),
   };
+}
+
+// Panel readouts that need no running machine: control defaults, EQ and TRIM figures.
+export function createHelpers(module) {
+  const x = new WebAssembly.Instance(module, { env: { emscripten_notify_memory_growth() {} } }).exports;
+  if (x._initialize) x._initialize();
+  return { defaults: Array.from({ length: 49 }, (_, i) => x.pd_ctl_default(i)), eqDb: x.pd_eq_db, trimDb: x.pd_trim_db };
 }

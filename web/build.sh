@@ -9,4 +9,5 @@ $RT run --rm -v "$PWD":/src:Z -w /src docker.io/emscripten/emsdk:latest \
   -sSTANDALONE_WASM=1 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=64MB -sMAXIMUM_MEMORY=2GB \
   -sFILESYSTEM=0 -sERROR_ON_UNDEFINED_SYMBOLS=1 --no-entry \
   web/wasm_api.cpp src/engine.cpp src/tape.cpp -o web/portadaw.wasm
-ls -l web/portadaw.wasm
+echo "export const VERSION = '$(./version.sh)';" > web/version.js
+ls -l web/portadaw.wasm web/version.js
