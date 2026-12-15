@@ -3,7 +3,7 @@
 Read this first. It is written so that a model (or person) with no memory of the
 original chat can continue the work. Last updated 2026-12-14.
 
-Project folder: `<project folder>`
+Project folder: `Portastudio DAW` (wherever the owner keeps it).
 The project was first built in `Portastudio DAW (2)`, and the owner's messages
 below use that name. It has since moved here, so their instruction to ignore
 `Portastudio DAW` no longer applies.
@@ -104,7 +104,7 @@ the Tascam Portastudio 414 cassette 4-track:
 | Any audio interface routes to tracks | Every jack is a JACK/PipeWire port; click a jack to patch |
 | Max simultaneous tracks as on the 414 | 4 (direct recording) |
 | Eject exports the stereo track | EJECT key: whole-tape render or last playback pass |
-| GUI from the reference image | `the reference photo (local only)`; drawn in Cairo |
+| GUI from the reference image | the owner's reference photo (local only, git-ignored); drawn in Cairo |
 
 ### Decisions made by the assistant (the owner did not choose these)
 
@@ -147,8 +147,8 @@ Change any of them if the owner asks.
    settings.
 5. Delivered, stating that the sound had not been judged by ear or compared with
    a real unit.
-6. Owner asked to run it. It was launched and auto-patched to their interface
-   (USB audio interface: inputs 1-2 to MIC/LINE 1-2, PHONES to outputs).
+6. Owner asked to run it. It was launched and auto-patched to their USB audio
+   interface (inputs 1-2 to MIC/LINE 1-2, PHONES to outputs).
    They were given a first-recording walkthrough.
 7. Owner said it looks phenomenal and asked for this document.
 8. Owner accepted the offer to set up git.
@@ -287,9 +287,9 @@ service manual is scanned images, so render pages to read them, for example
 The owner will publish on GitHub (free, so a take-down risk is accepted; rename
 if it happens). On-screen and manual text now says "BDX" where the original says
 "dbx" (code names such as `DBX_SW` and the saved setting key `dbx` are unchanged
-on purpose). Git author in this repo is the owner's real name and email; before
-publishing, rewrite history or publish a clean copy. Do not publish
-`docs/reference/` (TASCAM manuals) or the stray `.avif` photo in the repo root.
+on purpose). History was rewritten so every commit uses `branai@localhost`, and the
+reference photo was removed from it (the local file is git-ignored). Do not
+publish `docs/reference/` (TASCAM manuals; ignored) or that photo.
 
 ## 11. Keeping this file useful
 
