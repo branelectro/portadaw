@@ -231,6 +231,13 @@ update the handoff with the landing page, can you also make a rule in the projec
   owner says it is done (Dec 2026); Claude cannot see Bing's dashboard. No Bing
   verification record, meta tag or BingSiteAuth.xml exists on the site, which fits the
   Google Search Console import route (no new record needed). Steps kept below.
+  **Bing sitemap (Dec 2026):** the Search Console import did not bring the sitemap over
+  (Bing's Sitemaps page was empty), so it has to be submitted by hand: Bing Webmaster
+  Tools, Sitemaps, Submit sitemap, `https://portadaw.app/sitemap.xml` (full URL). Claude
+  checked that nothing on the site blocks it: with a bingbot user agent the sitemap and
+  `robots.txt` return 200 and `robots.txt` names the sitemap. Status may stay "Pending"
+  for a day or two; if it says it cannot be fetched after that, look at the exact message.
+  Claude cannot see the dashboard, so whether it has been submitted rests on the owner.
 * **Bing Webmaster Tools (owner to do; also feeds DuckDuckGo and others).** The menu
   names may have changed, so go by the intent:
   1. Open <https://www.bing.com/webmasters> and sign in with a Microsoft, Google or
