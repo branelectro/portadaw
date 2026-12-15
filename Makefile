@@ -37,7 +37,7 @@ $(B)/test_engine: tests/test_engine.cpp $(DSP_OBJ)
 test: $(B)/test_engine
 	$(B)/test_engine
 
-$(B)/test_ui: tests/test_ui.cpp src/gui.cpp $(DSP_OBJ) $(B)/audio.o $(B)/version.h
+$(B)/test_ui: tests/test_ui.cpp src/gui.cpp src/*.h $(DSP_OBJ) $(B)/audio.o $(B)/version.h
 	$(CXX) $(CXXFLAGS) $(GUI_CFLAGS) -I$(B) tests/test_ui.cpp $(DSP_OBJ) $(B)/audio.o $(GUI_LIBS) $(LDFLAGS) -pthread -o $@
 
 # Runs the panel against an off-screen display and a throwaway home folder.

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=PortaDAW 414 MKII v@VERSION@
+Name=PORTADAW 414 MKII v@VERSION@
 Comment=4-track cassette recorder studio
 Exec="@BIN@" %f
 Icon=portadaw414

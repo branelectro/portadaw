@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds docs/PortaDAW 414 MKII Operation Manual.pdf.
+"""Builds docs/PORTADAW 414 MKII Operation Manual.pdf.
 
 Needs reportlab, Pillow, the URW base35 fonts and a built app (for the panel
 pictures).  Run:  python3 docs/manual/make_manual.py
@@ -22,7 +22,7 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame,
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "docs", "PortaDAW 414 MKII Operation Manual.pdf")
+OUT = os.path.join(ROOT, "docs", "PORTADAW 414 MKII Operation Manual.pdf")
 TMP = tempfile.mkdtemp(prefix="p414-manual-")
 
 PAGE = (516, 729)
@@ -218,6 +218,22 @@ def panel_image():
 
 
 PANEL = panel_image()
+
+
+def badge(which, colour):
+    """The app's own lettering, tinted, as an image for the page."""
+    prefix = os.path.join(TMP, "badge")
+    subprocess.run([os.path.join(ROOT, "build", "portadaw414"), "--logos", prefix], check=True)
+    alpha = Image.open("%s-%s.png" % (prefix, which)).convert("RGBA").getchannel("A")
+    alpha = alpha.crop(alpha.getbbox())
+    im = Image.new("RGBA", alpha.size, colour + (0,))
+    im.putalpha(alpha)
+    return im
+
+
+def place(c, im, x, y, width, right=False):
+    h = width * im.height / im.width
+    c.drawImage(ImageReader(im), x - width if right else x, y, width, h, mask="auto")
 VX, VY = 108, 362          # panel coordinates of the picture's top-left corner
 
 
@@ -511,18 +527,12 @@ def on_cover(c, doc):
         c.setFillColor(col)
         c.rect(0, h - 150 - i * 17, w, 12, stroke=0, fill=1)
     c.setFillColor(INK)
-    c.setFont(HEAD, 40)
-    c.drawString(38, h - 66, "PortaDAW")
-    c.setFont(HEAD, 17)
-    c.drawRightString(w - 38, h - 52, "BRANELECTRO")
-    c.setFont(HEAD, 40)
-    c.setFont(HEAD, 76)
-    c.drawString(36, h - 134, "414")
-    c.setFont(HEAD, 24)
-    c.drawString(194, h - 90, "MKII")
+    ink = (0x1d, 0x1b, 0x18)
+    place(c, badge("maker", ink), w - 38, h - 46, 170, right=True)
+    place(c, badge("model", ink), 38, h - 92, w - 76)
     c.setFont(CONDB, 13)
-    c.drawString(194, h - 106, "SOFTWARE 4-TRACK CASSETTE RECORDER")
-    c.drawString(194, h - 123, "FOR LINUX")
+    c.drawString(38, h - 118, "SOFTWARE 4-TRACK CASSETTE RECORDER")
+    c.drawRightString(w - 38, h - 118, "FOR LINUX")
     img = ImageReader(PANEL)
     pw = w - 64
     ph = pw * PANEL.height / PANEL.width
@@ -551,7 +561,7 @@ def on_page(c, doc):
     c.setFillColor(INK)
     c.rect(36, h - 34, w - 72, 0.8, stroke=0, fill=1)
     c.setFont(CONDB, 7.5)
-    c.drawString(36, h - 30, "BRANELECTRO  PortaDAW 414 MKII")
+    c.drawString(36, h - 30, "BRANELECTRO  PORTADAW 414 MKII")
     c.drawRightString(w - 36, h - 30, getattr(doc, "running", "").upper())
     c.setFont(HEAD, 11)
     (c.drawRightString if odd else c.drawString)(w - 36 if odd else 36, 24, str(doc.page))
@@ -600,7 +610,7 @@ def on_foldout(c, doc):
 
 class Manual(BaseDocTemplate):
     def __init__(self, path):
-        super().__init__(path, pagesize=PAGE, title="PortaDAW 414 MKII Operation Manual",
+        super().__init__(path, pagesize=PAGE, title="PORTADAW 414 MKII Operation Manual",
                          author="BRANELECTRO", subject="How to use the software 4-track")
         w, h = PAGE
         cw = (w - 72 - 18) / 2
@@ -636,14 +646,14 @@ def story():
 
     # ---- before you begin
     s += [P("BEFORE YOU BEGIN", h1), Rule()]
-    s += [P("Thank you for choosing the BRANELECTRO PortaDAW 414 MKII. Please take a moment with these points before you switch on.")]
+    s += [P("Thank you for choosing the BRANELECTRO PORTADAW 414 MKII. Please take a moment with these points before you switch on.")]
     s += [P("Look after your ears", h2)]
     s += bullets("Turn MONITOR fully down before you put headphones on or change a patch, then bring it up slowly.",
                  "A microphone near open speakers will howl. Record with headphones.")
     s += [P("Look after your equipment", h2)]
     s += bullets("Turn your interface’s own gain down before plugging anything in.",
                  "There is <b>no phantom power</b>. A condenser microphone needs power from the interface or a separate supply.",
-                 "Turn off the interface’s direct monitoring unless you want to hear the clean input beside the PortaDAW.")
+                 "Turn off the interface’s direct monitoring unless you want to hear the clean input beside the PORTADAW.")
     s += [P("Look after your recordings", h2)]
     s += bullets("Recording erases what was on the track. There is no undo, exactly as on tape.",
                  "Your cassettes are files on your computer. Back them up.")
@@ -663,7 +673,7 @@ def story():
 
     # ---- 1 welcome
     s += chapter("Welcome", newpage=False)
-    s += [P("The PortaDAW 414 MKII is a complete little studio in one box: an eight-input mixer joined to a four-track "
+    s += [P("The PORTADAW 414 MKII is a complete little studio in one box: an eight-input mixer joined to a four-track "
             "cassette recorder. This edition lives inside your Linux computer. The knobs, switches and sliders do the "
             "jobs you would expect of a cassette 4-track, the tape hisses, wobbles and saturates, and your audio interface supplies the sockets.")]
     s += [sub("The recording system"), P("Besides this program you will need:")]
@@ -753,7 +763,7 @@ def story():
     s += bullets("A tape is saved by itself each time the transport stops, and when you quit. The last one used is back in the deck next time.",
                  "<b>Tape &gt; Label / save tape as…</b> gives it a name. You then work on the new copy and the old file stays as it was: a handy safety copy.",
                  "<b>Tape &gt; Insert a saved tape…</b> loads another cassette.",
-                 "Tapes are kept in <i>Documents/PortaDAW Tapes</i> as .p414 files, about 46 MB for each recorded minute.")
+                 "Tapes are kept in <i>Documents/PORTADAW Tapes</i> as .p414 files, about 46 MB for each recorded minute.")
     s += [sub("Record protection")]
     s += [P("To protect a finished master, choose <b>Tape &gt; Punch out / cover the record-protect tabs</b>. "
             "With the tabs out, RECORD and PLAY together just play. Choose it again to cover the holes.")]
@@ -906,7 +916,7 @@ def story():
             "peak raised to -1 dBFS, press <b>Export…</b> and name the file. It is offered in your Music folder. "
             "<b>Change tape…</b> in the same window swaps cassettes instead.")]
     s += [P("C. To another recorder", h3),
-          P("Patch LINE OUT L and R to the recorder. Put it in record-ready and set its level, rewind the PortaDAW, "
+          P("Patch LINE OUT L and R to the recorder. Put it in record-ready and set its level, rewind the PORTADAW, "
             "start the recorder, then press PLAY.")]
 
     # ---- 7 punch in
@@ -954,7 +964,7 @@ def story():
 
     # ---- 9 effects
     s += chapter("Using Effects", newpage=False)
-    s += [P("The PortaDAW has no built-in effects. Send its signals out to hardware units, or to effect programs on "
+    s += [P("The PORTADAW has no built-in effects. Send its signals out to hardware units, or to effect programs on "
             "the same computer: both appear in the jack menus.")]
     s += [sub("Two ways to use an effect")]
     s += [P("<b>In line.</b> The instrument plugs into the effect, and the effect into a channel. The whole sound is "
@@ -1012,7 +1022,7 @@ def story():
     s += chapter("Care and Maintenance", newpage=False)
     s += [P("Good news: there are no heads to clean, no pinch roller to wipe, no capstan to polish and nothing to "
             "demagnetise. A little housekeeping remains.")]
-    s += bullets("<b>Back up</b> <i>Documents/PortaDAW Tapes</i>. Those files are your master tapes.",
+    s += bullets("<b>Back up</b> <i>Documents/PORTADAW Tapes</i>. Those files are your master tapes.",
                  "<b>Label</b> tapes by song as you go; dated names soon look alike.",
                  "<b>Watch disk space.</b> A full C-90 is about 1 GB. A blank cassette takes no room until you record.",
                  "<b>Protect</b> finished masters by punching out the tabs.",

@@ -16,6 +16,7 @@
 #include "audio.h"
 #include "export.h"
 #include "version.h"
+#include "wordmark.h"
 
 namespace ps {
 namespace {
@@ -77,12 +78,11 @@ App* app = nullptr;
 
 // ---------------------------------------------------------------- files ----
 
-constexpr const char* kProduct = "PortaDAW 414 MKII";
-constexpr const char* kProductVersion = "PortaDAW 414 MKII v" PORTADAW_VERSION;
+constexpr const char* kProductVersion = "PORTADAW 414 MKII v" PORTADAW_VERSION;
 
 // Earlier builds used another name. Their settings are copied and their tape
 // folder is renamed the first time this one runs; nothing is overwritten.
-constexpr const char* kTapeDir = "/PortaDAW Tapes";
+constexpr const char* kTapeDir = "/PORTADAW Tapes";
 constexpr const char* kOldTapeDir = "/Portastudio Tapes";
 
 std::string configPath() {
@@ -282,7 +282,7 @@ std::string chooseFile(const char* title, GtkFileChooserAction action, const std
 
 void openTapeDialog() {
     const std::string p = chooseFile("Insert a cassette", GTK_FILE_CHOOSER_ACTION_OPEN, tapeFolder(), "", "*.p414",
-                                     "PortaDAW tapes (*.p414)");
+                                     "PORTADAW tapes (*.p414)");
     if (!p.empty()) loadTapeFile(p);
 }
 
@@ -290,7 +290,7 @@ void saveTapeAsDialog() {
     app->engine->send(CMD_STOP);
     std::string p = chooseFile("Label this cassette", GTK_FILE_CHOOSER_ACTION_SAVE, tapeFolder(),
                                (app->tape->path.empty() ? std::string("My Tape") : baseName(app->tape->path)) + ".p414",
-                               "*.p414", "PortaDAW tapes (*.p414)");
+                               "*.p414", "PORTADAW tapes (*.p414)");
     if (p.empty()) return;
     if (p.size() < 5 || p.substr(p.size() - 5) != ".p414") p += ".p414";
     finishSaving();
@@ -890,7 +890,8 @@ void drawStaticPanel(cairo_t* cr) {
     two(846, "EFFECT 1", "SEND");
     two(946, "EFFECT 2 SEND/", "TAPE CUE OUT");
     text(cr, 1042, 482, "5-6", 14, 0.5); two(1096, "STEREO", "INPUTS"); text(cr, 1151, 482, "7-8", 14, 0.5);
-    text(cr, 1398, 471, "BRANELECTRO", 26, 0.5, 0xffffff);
+    rgb(cr, 0xffffff);
+    wordmark::draw(cr, 1500, 476, wordmark::makerRuns(17), true);
 
     // channel legends
     const double chx[4] = {218, 383, 548, 712};
@@ -944,7 +945,8 @@ void drawStaticPanel(cairo_t* cr) {
     text(cr, 1241, 551, "POWER", 9, 0.5);
     text(cr, 1389, 533, "PITCH CONTROL", 9, 0.5);
     text(cr, 1330, 687, "−", 14, 0.5); text(cr, 1450, 687, "+", 14, 0.5);
-    text(cr, 1500, 800, app->opt.noVersion ? kProduct : kProductVersion, 17, 1, 0xe8eef3, true, true);
+    rgb(cr, 0xe8eef3);
+    wordmark::draw(cr, 1500, 800, wordmark::modelRuns(app->opt.noVersion ? "" : PORTADAW_VERSION, 14), false);
     text(cr, 1030, 1122, "dbx  NOISE REDUCTION SYSTEM/HIGH SPEED RECORDING", 9.5);
     const char* keys[] = {"RECORD", "PLAY", "REW", "F FWD", "STOP", "PAUSE", "EJECT"};
     const double kx[] = {1056, 1125, 1194, 1263, 1332, 1401, 1482};
@@ -1570,6 +1572,19 @@ void activate(GtkApplication* gapp, gpointer) {
 
 } // namespace
 
+// One badge on a transparent picture, in black.
+static bool writeBadge(const std::string& file, const std::vector<wordmark::Run>& runs, bool heavy) {
+    const double w = wordmark::width(runs, heavy) + 80;
+    cairo_surface_t* s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, int(w), 160);
+    cairo_t* cr = cairo_create(s);
+    cairo_set_source_rgb(cr, 0, 0, 0);
+    wordmark::draw(cr, w - 25, 130, runs, heavy);
+    const bool ok = cairo_surface_write_to_png(s, file.c_str()) == CAIRO_STATUS_SUCCESS;
+    cairo_destroy(cr);
+    cairo_surface_destroy(s);
+    return ok;
+}
+
 int runApp(const Options& options, int argc, char** argv) {
     App state;
     app = &state;
@@ -1578,7 +1593,7 @@ int runApp(const Options& options, int argc, char** argv) {
     state.engine->prepare(48000);
     buildWidgets();
 
-    const bool shot = !options.screenshot.empty();
+    const bool shot = !options.screenshot.empty() || !options.logos.empty();
     std::string lastTape;
     if (!shot) lastTape = loadSettings();
     else
@@ -1594,6 +1609,11 @@ int runApp(const Options& options, int argc, char** argv) {
     }
     state.engine->setTape(state.tape.get());
 
+    if (shot && !options.logos.empty()) {         // the badges alone, for the manual
+        const bool ok = writeBadge(options.logos + "-model.png", wordmark::modelRuns("", 100), false) &&
+                        writeBadge(options.logos + "-maker.png", wordmark::makerRuns(100), true);
+        return ok ? 0 : 1;
+    }
     if (shot) {                                   // draw off screen, no display needed
         GtkWidget* dummy = nullptr;
         (void)dummy;

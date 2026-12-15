@@ -11,7 +11,7 @@ bool Audio::open(Engine& engine, std::string& err) {
     // Ask PipeWire for a short buffer; the user can override the variable.
     setenv("PIPEWIRE_LATENCY", "128/48000", 0);
     jack_status_t status{};
-    client_ = jack_client_open("PortaDAW414", JackNoStartServer, &status);
+    client_ = jack_client_open("PORTADAW414", JackNoStartServer, &status);
     if (!client_) {
         err = "Could not connect to the audio server (PipeWire or JACK).";
         return false;

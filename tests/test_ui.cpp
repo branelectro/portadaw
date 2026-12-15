@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
     }
     const std::string last = loadSettings();
     if (throwaway) {
-        expect(last == home + "/PortaDAW Tapes/Old.p414" && std::filesystem::exists(last),
+        expect(last == home + "/PORTADAW Tapes/Old.p414" && std::filesystem::exists(last),
                "settings and tapes carry over from the old name");
     }
     state.firstRun = false;               // never auto-patch the interface from a test

@@ -1,4 +1,4 @@
-# PortaDAW 414 MKII (BRANELECTRO): project handoff
+# PORTADAW 414 MKII (BRANELECTRO): project handoff
 
 Read this first. It is written so that a model (or person) with no memory of the
 original chat can continue the work. Last updated 2026-12-14.
@@ -47,11 +47,15 @@ it seems right. could you create an operational manual in a pdf document for how
 ~~~~
 
 ~~~~text
-it looks great. Let's go through and adjust the branding a bit to separate it from the original unit. Update the manual as well as the app itself. Change "TASCAM" to "BRANELECTRO" and change all of the Portastudio information to say "PortaDAW 414 MKII" and the version number of the app right after that. Make the version number automatically update with each new update of the app.
+it looks great. Let's go through and adjust the branding a bit to separate it from the original unit. Update the manual as well as the app itself. Change "TASCAM" to "BRANELECTRO" and change all of the Portastudio information to say "PORTADAW 414 MKII" and the version number of the app right after that. Make the version number automatically update with each new update of the app.
 ~~~~
 
 ~~~~text
 you don't need to add the version number to the manual, it can just be updated as a whole if there are major updates ever to the app, otherwise the manual can stay as is
+~~~~
+
+~~~~text
+[photo of the 414 MkII] instead can we make it all uppercase in PORTADAW just like the original, and can we sort of copy the typeface of the original in this photo?
 ~~~~
 
 ---
@@ -104,7 +108,7 @@ Change any of them if the owner asks.
   GUITAR IN + TRIM and PATCH BAY.
 * Fast wind runs at the real speed (115 s for a C-60). Default tape is C-60.
 * No phantom power, no built-in effects (the sends are audio ports).
-* Branding (owner's request): maker "BRANELECTRO", product "PortaDAW 414 MKII",
+* Branding (owner's request): maker "BRANELECTRO", product "PORTADAW 414 MKII",
   version after the name on the panel, window title and app menu. The manual
   carries no version number and does not name the original maker. Developer docs
   (this file, `docs/MODEL.md`) still name the Tascam unit that was modelled.
@@ -180,10 +184,11 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 | `src/export.h/.cpp` | offline mixdown and WAV/FLAC/MP3 writing |
 | `src/audio.h/.cpp` | JACK client, patching, latency query |
 | `src/gui.h/.cpp` | panel drawing, mouse/keys, patch bay, tape and eject dialogs, settings, autosave |
+| `src/wordmark.h` | the panel name badges as hand-built vector letters; `--logos prefix` writes them as PNGs for the manual |
 | `tests/test_engine.cpp` | figures from the manuals, recorder behaviour, 4-track, CPU load |
 | `tests/test_ui.cpp` | includes `gui.cpp` and sends synthetic events |
 | `docs/MODEL.md` | what is exact and what is approximated |
-| `docs/PortaDAW 414 MKII Operation Manual.pdf` | retro-styled user manual (unofficial, original text) |
+| `docs/PORTADAW 414 MKII Operation Manual.pdf` | retro-styled user manual (unofficial, original text) |
 | `docs/manual/make_manual.py` | builds that PDF; update it when behaviour changes, then rerun |
 | `docs/reference/` | copies of the owner's and service manuals |
 | `README.md` | user guide |
@@ -206,7 +211,7 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 
 ### Files the app writes
 
-* Tapes: `~/Documents/PortaDAW Tapes/*.p414` (4-channel float WAV/RF64 with a
+* Tapes: `~/Documents/PORTADAW Tapes/*.p414` (4-channel float WAV/RF64 with a
   metadata comment). About 46 MB per recorded minute. Saved when the transport
   stops and on quit.
 * Settings and patching: `~/.config/portadaw414/settings.ini`.
