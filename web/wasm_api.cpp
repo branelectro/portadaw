@@ -26,12 +26,11 @@ float g_status[16];
 // Starts (or restarts) the machine with a blank tape of `tapeSeconds` per track.
 API int pd_init(int sampleRate, double tapeSeconds) {
     g_engine.reset();
-    g_tape.release();
-    g_tape.type = 60;
+    g_tape.create(60);
     g_tape.length = static_cast<long>(tapeSeconds * kTapeRate);
-    for (auto& d : g_tape.data) {
-        d = static_cast<float*>(std::calloc(g_tape.length, sizeof(float)));
-        if (!d) return 0;
+    for (int t = 0; t < kTracks; ++t) {
+        g_tape.chunks[t].assign(g_tape.chunkCount(), nullptr);
+        g_tape.changed[t].assign(g_tape.chunkCount(), 0);
     }
     g_tape.position = 0; g_tape.used = 0;
     g_ctl.reset();
@@ -39,6 +38,24 @@ API int pd_init(int sampleRate, double tapeSeconds) {
     g_engine->prepare(sampleRate);
     g_engine->setTape(&g_tape);
     return 1;
+}
+
+// ---- tape chunks, for saving to / restoring from browser storage ------------
+API int pd_tape_chunks() { return int(g_tape.chunkCount()); }
+API int pd_tape_chunk_samples() { return int(Tape::kChunk); }
+API long pd_tape_used() { return g_tape.used; }
+API void pd_tape_set_used(long n) { g_tape.used = n; }
+// Pointer to a chunk's samples, or 0 if that part of the tape is blank.
+API const float* pd_tape_chunk(int t, int c) { return g_tape.chunks[t][c]; }
+// 1 if the chunk was written since pd_tape_clean(); lets JS save only what changed.
+API int pd_tape_changed(int t, int c) { return g_tape.changed[t][c]; }
+API void pd_tape_clean(int t, int c) { g_tape.changed[t][c] = 0; }
+// Writable chunk to load stored samples into (allocates it).
+API float* pd_tape_chunk_for_load(int t, int c) { g_tape.prepare(t, long(c) * Tape::kChunk); return g_tape.chunks[t][c]; }
+API int pd_tape_resident_chunks() {
+    int n = 0;
+    for (auto& v : g_tape.chunks) for (float* c : v) n += c != nullptr;
+    return n;
 }
 
 API int pd_num_ctls() { return NUM_CTLS; }

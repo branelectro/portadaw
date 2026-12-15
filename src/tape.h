@@ -4,7 +4,10 @@
 // Levels on tape are normalised so that 1.0 rms = reference level (the "0" LED,
 // -10 dBV at TAPE OUT in the service manual).
 #pragma once
+#include <cstdint>
+#include <cstdlib>
 #include <string>
+#include <vector>
 #include "dsp.h"
 
 namespace ps {
@@ -16,7 +19,14 @@ constexpr int kTracks = 4;
 struct Tape {
     int type = 60;                      // C-46, C-60 or C-90
     long length = 0;                    // samples per track
-    float* data[kTracks] = {};          // calloc'd: blank tape costs no memory
+    // The tape is stored in chunks of kChunk samples per track, allocated the
+    // first time something non-silent is written. A missing chunk is silence, so
+    // a blank C-90 costs next to nothing (and fits in a browser tab).
+    static constexpr int kChunkBits = 19;
+    static constexpr long kChunk = 1L << kChunkBits;            // 10.9 s, 2 MB per track
+    std::vector<float*> chunks[kTracks];
+    std::vector<uint8_t> changed[kTracks];                      // chunk written since last clearChanged()
+    bool borrowed = false;                                      // chunks belong to another Tape
     long used = 0;                      // end of the last recorded sample
     double position = 0;                // where the heads are, in samples
     double counterZero = 0;             // reel turns at counter "000"
@@ -28,6 +38,38 @@ struct Tape {
     Tape() = default;
     Tape(const Tape&) = delete;
     Tape& operator=(const Tape&) = delete;
+
+    // Sample access. Out-of-range reads give 0; out-of-range writes are dropped.
+    float get(int t, long i) const {
+        if (i < 0 || i >= length) return 0.f;
+        const float* c = chunks[t][i >> kChunkBits];
+        return c ? c[i & (kChunk - 1)] : 0.f;
+    }
+    // Writes a sample; allocates its chunk if needed (returns false if memory ran out).
+    bool put(int t, long i, float v) {
+        if (i < 0 || i >= length) return true;
+        float*& c = chunks[t][i >> kChunkBits];
+        if (!c) {
+            if (v == 0.f) return true;
+            c = static_cast<float*>(std::calloc(kChunk, sizeof(float)));
+            if (!c) return false;
+        }
+        c[i & (kChunk - 1)] = v;
+        changed[t][i >> kChunkBits] = 1;
+        return true;
+    }
+    // Allocate the chunk holding sample i ahead of time, so recording does not
+    // have to do it at the moment the tape crosses into it.
+    void prepare(int t, long i) {
+        if (i < 0 || i >= length) return;
+        float*& c = chunks[t][i >> kChunkBits];
+        if (!c) c = static_cast<float*>(std::calloc(kChunk, sizeof(float)));
+    }
+    long chunkCount() const { return (length + kChunk - 1) >> kChunkBits; }
+    // Share another tape's chunks read-only (used by the mixdown render).
+    void borrow(const Tape& o);
+    // Band-limited read: 12-point windowed sinc at a fractional position.
+    inline double read(int t, double pos) const;
 
     static double seconds(int cassette) { return cassette / 2.0 * 60.0 / 2.0; }  // one side at 2x speed
     void create(int cassette);
@@ -136,15 +178,26 @@ struct SincTable {
     }
 };
 
-inline double readTape(const float* t, long length, double pos) {
+inline double Tape::read(int t, double pos) const {
     static const SincTable table;
     const long i = static_cast<long>(std::floor(pos));
     constexpr int half = SincTable::TAPS / 2;
-    if (i < half - 1 || i + half >= length) return (i >= 0 && i < length) ? t[i] : 0.0;
+    if (i < half - 1 || i + half >= length) return get(t, i);
     const double ph = (pos - i) * SincTable::PHASES;
     const int p = static_cast<int>(ph);
     const double f = ph - p;
-    const float* src = t + i - (half - 1);
+    const long first = i - (half - 1);
+    const float* c = chunks[t][first >> kChunkBits];
+    const long off = first & (kChunk - 1);
+    float tmp[SincTable::TAPS];
+    const float* src;
+    if (c && off + SincTable::TAPS <= kChunk) {
+        src = c + off;                                   // all inside one chunk
+    } else {
+        if (!c && !chunks[t][(first + SincTable::TAPS - 1) >> kChunkBits]) return 0.0;   // silence on both sides
+        for (int k = 0; k < SincTable::TAPS; ++k) tmp[k] = get(t, first + k);
+        src = tmp;
+    }
     double a = 0, b = 0;
     for (int k = 0; k < SincTable::TAPS; ++k) {
         a += table.h[p][k] * src[k];

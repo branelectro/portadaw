@@ -125,6 +125,8 @@ void Engine::startRecording(int t) {
     writePrev_[t] = std::max(0.0, tape_->position - lat);
     punchStart_[t] = writePrev_[t];
     tape_->dirty = true;
+    tape_->prepare(t, static_cast<long>(writePrev_[t]));
+    tape_->prepare(t, static_cast<long>(writePrev_[t]) + Tape::kChunk);
 }
 
 // Interface round trip expressed as a length of tape.
@@ -139,18 +141,18 @@ void Engine::stopRecording(int t) {
     if (!rec_[t]) return;
     rec_[t] = false;
     if (!tape_) return;
-    float* d = tape_->data[t];
+    Tape& tp = *tape_;
     const long at = static_cast<long>(writePrev_[t]);
     const long edge = static_cast<long>(kEdge), gap = static_cast<long>(kHeadGap);
     for (long i = 0; i < edge; ++i) {
         const long k = at - i;
-        if (k >= 0 && k < tape_->length && k >= punchStart_[t]) d[k] *= float(double(i) / edge);
+        if (k >= 0 && k < tape_->length && k >= punchStart_[t]) tp.put(t, k, tp.get(t, k) * float(double(i) / edge));
     }
     if (at >= tape_->used - 1) return;                   // nothing after us to erase
     for (long i = 1; i < gap + edge; ++i) {
         const long k = at + i;
         if (k < 0 || k >= tape_->length) break;
-        d[k] *= i < gap ? 0.0006f : float(double(i - gap) / edge);   // 65 dB erasure
+        tp.put(t, k, tp.get(t, k) * (i < gap ? 0.0006f : float(double(i - gap) / edge)));   // 65 dB erasure
     }
 }
 
@@ -340,7 +342,7 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
             const bool playing = (transport_ == T_PLAY || transport_ == T_RECORD) && !paused_;
             double head[4] = {};
             if (playing)
-                for (int t = 0; t < 4; ++t) head[t] = readTape(tape_->data[t], tape_->length, tape_->position);
+                for (int t = 0; t < 4; ++t) head[t] = tape_->read(t, tape_->position);
             double tapeV[4], recTapeV[4];
             const bool recNow = anyRecording();
             for (int t = 0; t < 4; ++t) {
@@ -490,14 +492,14 @@ void Engine::writeTape(const double value[4]) {
         if (!rec_[t]) continue;
         const double prev = writePrev_[t];
         if (cur <= prev) continue;
-        float* d = tape_->data[t];
+        Tape& tp = *tape_;
         for (long k = static_cast<long>(std::floor(prev)) + 1; k <= static_cast<long>(std::floor(cur)); ++k) {
             if (k < 0 || k >= tape_->length) continue;
             const double fr = (k - prev) / (cur - prev);
             const double v = writeVal_[t] + (value[t] - writeVal_[t]) * fr;
             double keep = 1.0 - fade_[t];
             if (k - punchStart_[t] < kHeadGap && punchStart_[t] > 0) keep = std::max(keep, 0.3);
-            d[k] = static_cast<float>(d[k] * keep + v * fade_[t]);
+            tp.put(t, k, static_cast<float>(tp.get(t, k) * keep + v * fade_[t]));
             if (k + 1 > tape_->used) tape_->used = k + 1;
         }
         writePrev_[t] = cur;

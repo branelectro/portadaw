@@ -39,7 +39,7 @@ $('start').onclick = async () => {
     const module = await WebAssembly.compileStreaming(fetch('portadaw.wasm'));
     await ctx.audioWorklet.addModule('worklet.js');
     node = new AudioWorkletNode(ctx, 'portadaw', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
-      processorOptions: { module, tapeSeconds: 120 } });
+      processorOptions: { module, tapeSeconds: 900 } });
     node.connect(ctx.destination);
     node.port.onmessage = ({ data }) => data.status && show(data.status);
     $('info').textContent = `running at ${ctx.sampleRate} Hz, output latency ${(ctx.outputLatency * 1000 || ctx.baseLatency * 1000).toFixed(1)} ms`;

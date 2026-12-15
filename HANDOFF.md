@@ -466,10 +466,17 @@ STATUS 2026-12-15: proof of concept built and checked, in `web/`:
   Native: `g++ -O2 -std=c++20 -DPORTADAW_WEB web/parity.cpp web/wasm_api.cpp src/engine.cpp src/tape.cpp`.
   Wasm: `./web/build.sh && node web/test_wasm.mjs`.
 Findings / next steps for the port:
-* A C-60 tape is calloc'd whole (about 690 MB per tape in memory), too big for wasm32/browsers.
-  The POC uses a 120 s tape (92 MB). The real port needs a chunked/sparse tape store
-  (e.g. 10 s blocks allocated on first write) with persistence in OPFS/IndexedDB; this
-  touches `Tape` (`data[]` is read directly by `engine.cpp` and `export.cpp`).
+* DONE 2026-12-15, chunked tape store: `Tape` no longer has contiguous `data[]` arrays. It holds
+  2 MB chunks per track (`kChunk` = 2^19 samples, 10.9 s) allocated on first non-silent write;
+  a missing chunk is silence. Use `get/put/read/prepare/borrow` (`src/tape.h`), never raw
+  pointers. Recording pre-allocates the current and next chunk (`startRecording`), so the audio
+  thread rarely allocates. Writing 0 to a blank chunk allocates nothing. `changed[t][c]` marks
+  chunks written since cleared, for saving only what changed. The Linux tape file format is
+  unchanged. A full C-60 now costs 64 MB of wasm memory (was ~690 MB); a 3 s take on one track
+  holds 2 of 83 chunks. New tests in `make test` ("Chunked tape store"); sound is bit-identical
+  (parity numbers unchanged). Chunk access for JS is in `web/wasm_api.cpp` (`pd_tape_*`).
+  NEXT for tapes: persist chunks to OPFS/IndexedDB (save `changed` chunks, load with
+  `pd_tape_chunk_for_load`, then `pd_tape_set_used`) plus the tape position/zero/protect state.
 * Not done: full panel port (`gui.cpp` Cairo -> canvas), multi-channel input and device
   choice, round-trip latency calibration for overdubs (`pd_latency` exists, nothing sets it),
   tape save/load/export, GitHub Pages deploy + PWA, other browsers.

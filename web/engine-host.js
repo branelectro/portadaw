@@ -24,6 +24,7 @@ export function createEngine(module, sampleRate, tapeSeconds) {
   const f32 = () => (mem ||= new Float32Array(x.memory.buffer));
   const view = (ptr, n) => new Float32Array(x.memory.buffer, ptr, n);
   return {
+    raw: x,
     set: x.pd_set, get: x.pd_get, send: x.pd_send, patch: x.pd_patch, latency: x.pd_latency,
     // write `frames` samples of input to a jack, run the engine, return output views
     input: (jack, frames) => view(x.pd_in(jack), frames),

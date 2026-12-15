@@ -226,7 +226,7 @@ int main() {
         auto rms = [&](int t) {
             double p = 0;
             const long a = long(1.0 * kTapeRate), z = long(2.5 * kTapeRate);
-            for (long i = a; i < z; ++i) p += double(b.tape.data[t][i]) * b.tape.data[t][i];
+            for (long i = a; i < z; ++i) p += double(b.tape.get(t, i)) * b.tape.get(t, i);
             return linToDb(std::sqrt(p / (z - a)));
         };
         check("bounce 1 -> 4 at nominal settings: level change, dB", rms(3) - rms(0), -3, 3);
@@ -234,9 +234,9 @@ int main() {
 
         // Protect tabs.
         b.tape.protect = true;
-        const float before = b.tape.data[0][48000];
+        const float before = b.tape.get(0, 48000);
         record(b, 1000, -10, 2.0);
-        check("record-protected tape is not altered", b.tape.data[0][48000] - before, 0, 0);
+        check("record-protected tape is not altered", b.tape.get(0, 48000) - before, 0, 0);
         b.tape.protect = false;
 
         // Zero return.
@@ -254,7 +254,7 @@ int main() {
         check("save tape", b.tape.save("/tmp/p414_test.p414", err), 1, 1);
         Tape t2;
         check("load tape", t2.load("/tmp/p414_test.p414", err), 1, 1);
-        check("loaded tape matches", t2.used - b.tape.used + std::fabs(t2.data[0][60000] - b.tape.data[0][60000]), 0, 0);
+        check("loaded tape matches", t2.used - b.tape.used + std::fabs(t2.get(0, 60000) - b.tape.get(0, 60000)), 0, 0);
         std::remove("/tmp/p414_test.p414");
         std::remove("/tmp/p414_test.flac");
     }
@@ -286,7 +286,8 @@ int main() {
         feed(3.0, false);
         b.press(CMD_STOP); b.run(0.05);
         auto trackTone = [&](int t, double f) {
-            std::vector<float> v(b.tape.data[t] + 48000, b.tape.data[t] + 96000);
+            std::vector<float> v(48000);
+            for (int i = 0; i < 48000; ++i) v[i] = b.tape.get(t, 48000 + i);
             double p = 0;
             for (double d = -8; d <= 8; d += 1.0) p += std::pow(10, tone(v, f + d) / 10);
             return 10 * std::log10(p);
@@ -324,7 +325,7 @@ int main() {
         auto level = [&](double from, double to) {
             double p = 0;
             const long a = long(from * kTapeRate), z = long(to * kTapeRate);
-            for (long i = a; i < z; ++i) p += double(b.tape.data[0][i]) * b.tape.data[0][i];
+            for (long i = a; i < z; ++i) p += double(b.tape.get(0, i)) * b.tape.get(0, i);
             return linToDb(std::sqrt(p / (z - a)));
         };
         b.rewind();
@@ -338,6 +339,36 @@ int main() {
         check("punch-in: punched section is replaced, dB", level(1.3, 1.9), -200, -25);
         check("punch-out: erase-head gap after the punch, dB", level(out + 0.02, out + 0.10), -200, -40);
         check("punch-out: audio after the gap is kept, dB", level(2.3, 2.8), -4, 4);
+    }
+    std::printf("Chunked tape store\n");
+    {
+        Tape t;
+        t.create(90);
+        auto resident = [&] { long n = 0; for (auto& v : t.chunks) for (float* c : v) n += c != nullptr; return n; };
+        check("blank C-90 holds no memory, chunks", resident(), 0, 0);
+        check("unwritten tape reads as silence", t.get(2, 1000000) + t.read(2, 1000000.3), 0, 0);
+        // a ramp written across a chunk boundary reads back like a contiguous tape
+        const long edge = Tape::kChunk;
+        for (long i = edge - 40; i < edge + 40; ++i) t.put(1, i, float(std::sin(i * 0.05)));
+        check("only the touched chunks exist, chunks", resident(), 2, 2);
+        double worst = 0;
+        for (long i = edge - 30; i < edge + 30; ++i) {
+            double want = 0;            // same 12-point read done sample by sample
+            for (double f : {0.0, 0.37}) {
+                const double v = t.read(1, i + f);
+                const double ref = std::sin((i + f) * 0.05);
+                worst = std::max(worst, std::fabs(v - ref));
+                (void)want;
+            }
+        }
+        check("sinc read across a chunk boundary, error", worst, 0, 0.003);
+        t.put(3, 5, 0.f);
+        check("writing silence to a blank chunk allocates nothing, chunks", resident(), 2, 2);
+        Tape v;
+        v.borrow(t);
+        check("borrowed view sees the same samples", v.get(1, edge + 3) - t.get(1, edge + 3), 0, 0);
+        v.release();
+        check("releasing a borrowed view leaves the tape intact", t.get(1, edge + 3) == 0.f ? 1 : 0, 0, 0);
     }
     std::printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "All checks passed", failures, failures == 1 ? "" : "s");
     return failures ? 1 : 0;

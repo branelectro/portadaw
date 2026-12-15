@@ -26,7 +26,7 @@ static double run(double seconds, bool tone, int outJack) {
     return 20 * std::log10(std::sqrt(acc / n) * kVoltsPerFullScale);
 }
 int main() {
-    pd_init(48000, 20);
+    pd_init(48000, 900);
     pd_patch(IN_ML1, 1, float(sourceVolts(SRC_MIC)));
     pd_set(chCtl(0, FADER), 0.8f); pd_set(MASTER, 0.8f); pd_set(MONITOR_LEVEL, 0.8f);
     pd_set(chCtl(0, PAN), 0.0f);

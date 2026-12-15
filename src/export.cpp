@@ -13,10 +13,7 @@ StereoMix renderMixdown(const Controls& panel, Tape& tape, int sampleRate, const
 
     // A private view of the same tape, so the deck's head position is untouched.
     Tape view;
-    view.type = tape.type;
-    view.length = tape.length;
-    view.used = tape.used;
-    for (int t = 0; t < kTracks; ++t) view.data[t] = tape.data[t];
+    view.borrow(tape);
 
     auto engine = std::make_unique<Engine>(c);
     engine->prepare(sampleRate);
@@ -40,7 +37,6 @@ StereoMix renderMixdown(const Controls& panel, Tape& tape, int sampleRate, const
         for (int i = 0; i < n; ++i) { mix.data.push_back(l[i]); mix.data.push_back(r[i]); }
         if (progress && (done / kBlock) % 64 == 0) progress(double(done) / total);
     }
-    for (auto& d : view.data) d = nullptr;   // borrowed, do not free
     return mix;
 }
 

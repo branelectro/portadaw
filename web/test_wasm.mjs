@@ -1,7 +1,7 @@
 // Same scenario as parity.cpp, run through the WebAssembly build.
 import { readFileSync } from 'node:fs';
 import { createEngine, chCtl, CH, G, IN, OUT, CMD, INPUT, REC, VOLTS, VOLTS_PER_FULL_SCALE_OUT } from './engine-host.js';
-const e = createEngine(new WebAssembly.Module(readFileSync(new URL('./portadaw.wasm', import.meta.url))), 48000, 20);
+const e = createEngine(new WebAssembly.Module(readFileSync(new URL('./portadaw.wasm', import.meta.url))), 48000, 900);
 let phase = 0;
 function run(seconds, tone, outJack) {
   let acc = 0, n = 0;
@@ -27,3 +27,5 @@ e.send(CMD.REW); run(2, false, OUT.PHONES_L); e.send(CMD.STOP); run(0.1, false, 
 e.set(chCtl(0, CH.REC_FN), REC.SAFE); e.set(chCtl(0, CH.INPUT_SEL), INPUT.TAPE);
 e.send(CMD.PLAY);
 line('tape   ', run(1.5, false, OUT.PHONES_L));
+const x = e.raw;
+console.log(`C-60 tape: ${x.pd_tape_chunks()} chunks/track, ${x.pd_tape_resident_chunks()} resident after the take, wasm memory ${(x.memory.buffer.byteLength / 1048576).toFixed(0)} MB`);

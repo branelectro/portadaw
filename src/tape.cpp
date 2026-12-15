@@ -11,7 +11,12 @@ namespace ps {
 // ---- cassette --------------------------------------------------------------
 
 void Tape::release() {
-    for (auto& d : data) { std::free(d); d = nullptr; }
+    if (!borrowed)
+        for (auto& v : chunks)
+            for (float* c : v) std::free(c);
+    for (auto& v : chunks) v.clear();
+    for (auto& v : changed) v.clear();
+    borrowed = false;
     length = used = 0;
 }
 
@@ -19,11 +24,21 @@ void Tape::create(int cassette) {
     release();
     type = (cassette == 46 || cassette == 90) ? cassette : 60;
     length = static_cast<long>(seconds(type) * kTapeRate);
-    for (auto& d : data) {
-        d = static_cast<float*>(std::calloc(length, sizeof(float)));
-        if (!d) throw std::bad_alloc();
+    for (int t = 0; t < kTracks; ++t) {
+        chunks[t].assign(chunkCount(), nullptr);
+        changed[t].assign(chunkCount(), 0);
     }
     position = 0; counterZero = 0; protect = false; dirty = false; path.clear();
+}
+
+void Tape::borrow(const Tape& o) {
+    release();
+    type = o.type; length = o.length; used = o.used;
+    for (int t = 0; t < kTracks; ++t) {
+        chunks[t] = o.chunks[t];
+        changed[t].assign(chunks[t].size(), 0);
+    }
+    borrowed = true;
 }
 
 #ifndef PORTADAW_WEB   // the browser build keeps tapes in browser storage instead
@@ -50,7 +65,7 @@ bool Tape::load(const std::string& file, std::string& err) {
         const sf_count_t n = sf_readf_float(f, buf.data(), 4096);
         if (n <= 0) break;
         for (sf_count_t i = 0; i < n && at < length; ++i, ++at)
-            for (int t = 0; t < kTracks; ++t) data[t][at] = buf[i * kTracks + t];
+            for (int t = 0; t < kTracks; ++t) put(t, at, buf[i * kTracks + t]);
     }
     sf_close(f);
     used = std::clamp(usedSamples, 0L, at);
@@ -80,7 +95,7 @@ bool Tape::save(const std::string& file, std::string& err) {
     for (long at = 0; at < n && ok;) {
         const long m = std::min<long>(4096, n - at);
         for (long i = 0; i < m; ++i)
-            for (int t = 0; t < kTracks; ++t) buf[i * kTracks + t] = data[t][at + i];
+            for (int t = 0; t < kTracks; ++t) buf[i * kTracks + t] = get(t, at + i);
         ok = sf_writef_float(f, buf.data(), m) == m;
         at += m;
     }
