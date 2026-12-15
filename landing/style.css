@@ -25,6 +25,8 @@ nav a:hover{color:var(--ink)}
 .btn.alt{background:transparent;color:var(--navy)}
 .btn.alt:hover{background:var(--navy);color:var(--paper)}
 .sub{font-size:14px;margin-top:12px;color:var(--muted)}
+.about{max-width:720px;margin:44px auto 0;text-align:center}
+.about h2{margin:0 0 8px}
 .shot{margin:46px auto 10px;text-align:center}
 .shot img{width:100%;height:auto;max-width:900px;border-radius:14px;border:2px solid var(--navy);box-shadow:8px 8px 0 var(--navy)}
 .shot p{font-size:14px;color:var(--muted)}

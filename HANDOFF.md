@@ -225,6 +225,17 @@ update the handoff with the landing page, can you also make a rule in the projec
   `pages.yml`. New public pages must be added to the sitemap. Still to do by the
   owner: verify `portadaw.app` in Google Search Console and Bing Webmaster Tools
   (a DNS TXT record at the registrar), submit the sitemap, then post it around.
+  **Done by the owner (Dec 2026):** Google Search Console Domain property verified
+  (TXT record in Porkbun DNS; keep it), sitemap `https://portadaw.app/sitemap.xml`
+  submitted (a Domain property needs the full URL), indexing requested. Bing is
+  still to do.
+* **Searches for "Tascam" / "Portastudio":** the home page has a visible "A software
+  Portastudio" section saying the app is an independent tribute modelled on the
+  TASCAM Portastudio 414 MKII, with a trademark note, and the meta description says
+  the same. Keep it truthful and visible: no hidden text, no keyword lists, never
+  imply it is made or endorsed by TASCAM. Ranking for those brand names is not
+  guaranteed (the brand's own pages and big sites dominate); the exact product name
+  and long phrases such as "free software portastudio" are the realistic targets.
 * **Current Linux release: v1.0.13** (tagged and published Dec 2026, includes the CSP
   and SEO changes). Its tarball was searched for the owner's name, username,
   email and home path and is clean; it is built on a GitHub runner, so files are
