@@ -161,7 +161,7 @@ Change any of them if the owner asks.
 
     cd "<project folder>"
     ./build/portadaw414     # run the existing build
-    make install               # add to the app menu (not done yet, as of writing)
+    make install               # add to the app menu (PREFIX=~/.local by default; `make uninstall` removes)
     ./build.sh                 # rebuild (needs the dev packages)
     make test                  # engine bench tests
     make uitest                # panel test on an off-screen display
@@ -289,12 +289,35 @@ service manual is scanned images, so render pages to read them, for example
 ## 10b. Public release notes
 
 The owner will publish on GitHub (free, so a take-down risk is accepted; rename
-if it happens). On-screen and manual text now says "BDX" where the original says
+if it happens). They are creating the repo and will send its address. **Nothing
+has been published, no remote exists, and no license file exists yet.**
+
+Done so far: history rewritten so every commit uses `branai@localhost`; the
+reference photo and personal details (home path, audio interface name) were
+removed from all history (photo is local-only, git-ignored); the manual has an
+install chapter; version is automatic (`./version.sh`, currently 1.0.7).
+
+Agreed plan, not started (do in this order, and ask before publishing anything):
+1. License: the assistant suggested GPL-3.0; the owner has not chosen. Ask, then
+   add `LICENSE` and mention it in README.
+2. Once the repo address arrives: add the remote only when told, and push only
+   when told.
+3. One-line installer: `install.sh` attached to each GitHub release, run as
+   `curl -fsSL <release-url>/install.sh | bash`. It downloads a prebuilt
+   AppImage into the user's home, adds the `.desktop` entry and icon (see
+   `packaging/`), and needs no root. Build the AppImage in GitHub Actions on an
+   older Ubuntu LTS so it runs on older distros; test on Fedora, Ubuntu, Arch.
+   Call the first release a beta (only Fedora 45 has been tested).
+4. Later, optionally Flathub. Its policy (as of late 2026) requires disclosing
+   AI-generated material and forbids AI-written manifests/submission text, so the
+   owner would write the manifest and submission themselves.
+
+Naming notes: on-screen and manual text says "BDX" where the original says
 "dbx" (code names such as `DBX_SW` and the saved setting key `dbx` are unchanged
-on purpose). The mark under the tape deck is drawn as lowercase "bdx"
-in `wordmark::noiseRuns` (heavy rounded letters); the switch label stays "BDX". History was rewritten so every commit uses `branai@localhost`, and the
-reference photo was removed from it (the local file is git-ignored). Do not
-publish `docs/reference/` (TASCAM manuals; ignored) or that photo.
+on purpose). The mark under the tape deck is lowercase "bdx" drawn by
+`wordmark::noiseRuns` (heavy rounded letters); the switch label stays "BDX".
+PORTASTUDIO is TEAC's registered trademark; the owner accepted the risk.
+Do not publish `docs/reference/` (TASCAM manuals; ignored) or the reference photo.
 
 ## 11. Keeping this file useful
 
