@@ -174,8 +174,6 @@ yes please, add it to the handoff but don't start the test, I'd like to hand thi
 ok so I'd like to create a browser based version that can run entirely in the browser. I believe the handoff should reflect this, but let me know if you need more information. Basically I'd just like to not have to download and install the app and just be able to run it directly in the browser
 ~~~~
 
----
-
 ~~~~text
 So there are currently two versions of the app, a linux-only downloadable version and a browser based version. I would like to create a landing page for both of these, that looks simple but professional like an app would typcially have. I want it to land where you can choose which version, linux or browser, and then it will take you either to the download page for the linux version that also includes the manual and a readme with all of the install instructions separately from the manual as well. If they select the browser version, just take them to the app directly, but let's include a little link somewhere on the page to open the browser version manual pdf in a new tab. let me know if you need access to the github or anything, and my domain I purchased for this project is portadaw.app
 ~~~~
