@@ -1,6 +1,6 @@
 # PORTADAW 414 MKII (BRANELECTRO): project handoff
 
-Read this first. It is written so that a model (or person) with no memory of the
+Read this first, then `CLAUDE.md` (standing rules, including how approved updates are published). It is written so that a model (or person) with no memory of the
 original chat can continue the work. Last updated 2026-12-15.
 
 Project folder: `Portastudio DAW` (wherever the owner keeps it).
@@ -176,6 +176,28 @@ ok so I'd like to create a browser based version that can run entirely in the br
 
 ---
 
+~~~~text
+So there are currently two versions of the app, a linux-only downloadable version and a browser based version. I would like to create a landing page for both of these, that looks simple but professional like an app would typcially have. I want it to land where you can choose which version, linux or browser, and then it will take you either to the download page for the linux version that also includes the manual and a readme with all of the install instructions separately from the manual as well. If they select the browser version, just take them to the app directly, but let's include a little link somewhere on the page to open the browser version manual pdf in a new tab. let me know if you need access to the github or anything, and my domain I purchased for this project is portadaw.app
+~~~~
+
+~~~~text
+also please include a link somwehere to my buymeacoffee if anyone wants to donate since this is a free project - buymeacoffee.com/branasaurus
+~~~~
+
+~~~~text
+I love it, but how it reads now it looks like branelectro is part of the app name. I only want Branelectro reflected on the website as the app maker, but I want PORTADAW 414 MKII to live on it's own and it be the main focus of the page. Also, eventually I will have a separate Branelectro page but for now it does not exist
+~~~~
+
+~~~~text
+and on the browser download section, where it says browser version manual, can you instead make it look a bit more clickable with some little manual type icon and just say Download The Manual
+~~~~
+
+~~~~text
+update the handoff with the landing page, can you also make a rule in the project folder so that any model will know that after every official approved update of the app, a new version gets pushed out to the github and to the website so that it is always on the most current version?
+~~~~
+
+---
+
 ## 3. Where things stand
 
 * The owner reported that recording did not work: every RECORD FUNCTION switch
@@ -189,8 +211,8 @@ ok so I'd like to create a browser based version that can run entirely in the br
   Ask before assuming they are fine.
 * Engine tests and the off-screen UI test passed on the last change to the code.
 * The project is a local git repository (branch `main`, no remote). Commit each
-  finished change once the tests pass. Do not push or add a remote unless the
-  owner asks. `build/` and `docs/reference/` are deliberately ignored.
+  finished change once the tests pass. Publishing approved updates is a standing
+  rule: see `CLAUDE.md` (push to GitHub, redeploy the site, tag a Linux release). `build/` and `docs/reference/` are deliberately ignored.
 
 ## 4. Scope
 
@@ -568,7 +590,7 @@ Findings / next steps for the port:
     above the noise, and `test_loopback.mjs` covers hum and noise bursts larger than the signal.
     The result differs between browser launches (88.4 or 99.1 ms here, steady within one launch),
     so measure again after reloading; the app stores the last measurement for the route.
-    DEPLOYED (2026-12-15): https://branelectro.github.io/portadaw/ . `.github/workflows/pages.yml`
+    DEPLOYED (2026-12-15), now at https://portadaw.app/app/ (see "Website" below). `.github/workflows/pages.yml`
     builds the wasm with the emsdk container (`web/build.sh`), runs `test_loopback.mjs`, copies only
     the runtime files into `site/` (no tests or sources) and publishes with GitHub Pages
     (Settings > Pages > Source: GitHub Actions). It runs on every push to main that touches `src/`,
@@ -673,6 +695,32 @@ on purpose). The mark under the tape deck is lowercase "bdx" drawn by
 `wordmark::noiseRuns` (heavy rounded letters); the switch label stays "BDX".
 PORTASTUDIO is TEAC's registered trademark; the owner accepted the risk.
 Do not publish `docs/reference/` (TASCAM manuals; ignored) or the reference photo.
+
+## 10c. Website (portadaw.app), added 2026-12-15
+
+Owner bought `portadaw.app` (Porkbun) and asked for a simple, professional landing page.
+* `portadaw.app/` (`landing/index.html`, `landing/style.css`, `landing/icon.svg`,
+  `landing/panel.png`, a `--screenshot` of the panel): two cards, "Browser version"
+  (Open the recorder -> `/app/`, plus a "Download the Manual" button that opens the
+  browser manual PDF in a new tab) and "Linux version" (-> `/linux/`). Header and footer
+  carry a Buy Me a Coffee link (buymeacoffee.com/branasaurus).
+* `portadaw.app/linux/` (`landing/linux/index.html`): download button (latest release
+  tarball), Operation Manual PDF, install README (`docs/INSTALL.md`, served as
+  `linux/INSTALL.txt`), the one-line installer, start/remove/by-hand steps, troubleshooting.
+* `portadaw.app/app/`: the browser app (moved from the site root; the old
+  `branelectro.github.io/portadaw/` now shows the landing page). Saved tapes are kept
+  (browser storage is per origin, not per path). All app paths are relative.
+* Branding: the page headline is PORTADAW 414 MKII alone; "Made by Branelectro" is only in
+  the footer (not linked: the owner will make a separate Branelectro page later).
+  Look: cream paper, navy, and the red/orange/yellow/blue stripes of the icon and manual.
+* Deploy: `.github/workflows/pages.yml` assembles `site/` (landing at root, app in `app/`,
+  `linux/`, the Operation Manual PDF, a `CNAME` of `portadaw.app`). If you add a file a
+  page loads, add it to the copy step. Custom domain is set in the repo's Pages settings
+  (done, HTTPS enforced). DNS at Porkbun: four A records to GitHub Pages
+  (185.199.108-111.153) and `www` CNAME to `branelectro.github.io`.
+* Not checked: the live pages in other browsers or on a phone (only headless Chromium
+  screenshots). The Linux release on GitHub is `v1.0.9` while the app version is higher;
+  tag a new release per `CLAUDE.md` when the owner approves a Linux update.
 
 ## 11. Keeping this file useful
 
