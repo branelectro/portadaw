@@ -70,6 +70,10 @@ can we include instructions on how to install the app in the beginning of the ma
 I think I'm fine with the current branding, it is different enough and since it will be free  I'm not too worried about it being taken down. Even so, we can change it then if that happens. go ahead and change DBX to BDX. I will set up a github repo and I will send you the info when I have it
 ~~~~
 
+~~~~text
+can you change the "bdx" under the tape deck to be in lower case and sort of have the same style as the dbx logo on that photo that I sent earlier?
+~~~~
+
 ---
 
 ## 3. Where things stand
@@ -287,7 +291,8 @@ service manual is scanned images, so render pages to read them, for example
 The owner will publish on GitHub (free, so a take-down risk is accepted; rename
 if it happens). On-screen and manual text now says "BDX" where the original says
 "dbx" (code names such as `DBX_SW` and the saved setting key `dbx` are unchanged
-on purpose). History was rewritten so every commit uses `branai@localhost`, and the
+on purpose). The mark under the tape deck is drawn as lowercase "bdx"
+in `wordmark::noiseRuns` (heavy rounded letters); the switch label stays "BDX". History was rewritten so every commit uses `branai@localhost`, and the
 reference photo was removed from it (the local file is git-ignored). Do not
 publish `docs/reference/` (TASCAM manuals; ignored) or that photo.
 

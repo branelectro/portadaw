@@ -61,6 +61,10 @@ inline Glyph maker(char c) {
         case 'L': return {6.6, {{{{0, -1.4}, {0, 10}, {6.6, 10}}}}};
         case 'T': return {8.6, {{{{0, 0}, {8.6, 0}}}, {{{4.3, 0}, {4.3, 11.4}}}}};
         case 'O': return {10, {box(10, 5)}};
+        // Lowercase "bdx" for the noise-reduction mark: tall stems, round bowls.
+        case 'b': return {7.4, {{{{0, 0}, {0, 10}}}, {{{0, 3.8}, {7.4, 3.8, 3.2}, {7.4, 10, 3.2}, {0, 10}}}}};
+        case 'd': return {7.4, {{{{7.4, 0}, {7.4, 10}}}, {{{7.4, 3.8}, {0, 3.8, 3.2}, {0, 10, 3.2}, {7.4, 10}}}}};
+        case 'x': return {7.6, {{{{0, 3.8}, {7.6, 10}}}, {{{7.6, 3.8}, {0, 10}}}}};
         case 'C': return {9.4, {{{{9.4, 1.6}, {7.6, 0, 1.5}, {0, 0, 5}, {0, 10, 5}, {7.6, 10, 1.5}, {9.4, 8.4}}}}};
     }
     return {6, {}};
@@ -93,8 +97,8 @@ inline double letterGap(bool heavy) { return heavy ? 3.9 : 3.0; }
 constexpr double kWordSpace = 7;
 
 // Width of the runs when set by draw().
-inline double width(const std::vector<Run>& runs, bool heavy) {
-    const double gap = letterGap(heavy), space = kWordSpace;
+inline double width(const std::vector<Run>& runs, bool heavy, double gapUnits = -1) {
+    const double gap = gapUnits >= 0 ? gapUnits : letterGap(heavy), space = kWordSpace;
     double x = 0;
     for (const Run& r : runs)
         for (char c : r.text) {
@@ -105,9 +109,11 @@ inline double width(const std::vector<Run>& runs, bool heavy) {
 }
 
 // Set the runs on one baseline, ending at `right`, in the current colour.
-inline void draw(cairo_t* cr, double right, double baseline, const std::vector<Run>& runs, bool heavy) {
-    const double gap = letterGap(heavy), space = kWordSpace, weight = heavy ? 2.9 : 2.3, slant = heavy ? 0 : 0.27;
-    double x = right - width(runs, heavy);
+inline void draw(cairo_t* cr, double right, double baseline, const std::vector<Run>& runs, bool heavy,
+                 double gapUnits = -1, double weightUnits = -1) {
+    const double gap = gapUnits >= 0 ? gapUnits : letterGap(heavy), space = kWordSpace,
+                 weight = weightUnits > 0 ? weightUnits : heavy ? 2.9 : 2.3, slant = heavy ? 0 : 0.27;
+    double x = right - width(runs, heavy, gap);
     for (const Run& r : runs)
         for (char c : r.text) {
             const double u = r.cap / 10;
@@ -138,6 +144,7 @@ inline std::vector<Run> modelRuns(const std::string& version, double cap) {
     if (!version.empty()) r.push_back({"  v" + version, cap * 0.72});
     return r;
 }
+inline std::vector<Run> noiseRuns(double cap) { return {{"bdx", cap}}; }
 inline std::vector<Run> makerRuns(double cap) { return {{"BRANELECTRO", cap}}; }
 
 } // namespace ps::wordmark
