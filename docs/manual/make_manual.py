@@ -694,8 +694,24 @@ def story():
 
     # ---- installing
     s += chapter("Installing the Program")
-    s += [P("The PORTADAW is built on your own computer from its program folder. This takes a few minutes and is "
-            "done once. It has been tried on Fedora 45; other distributions should work but have not been tested.")]
+    s += [P("Most people need only the quick install: it downloads a ready-made copy and needs no administrator "
+            "password. If your system is too old for it, or you want to change the program, build it from its "
+            "folder instead (the second half of this chapter).")]
+    s += [sub("Quick install")]
+    s += bullets("A 64-bit Linux computer from the last few years (Ubuntu 22.04, Debian 12, Fedora 36 or newer, or similar).",
+                 "PipeWire with its JACK support, which current Fedora and Ubuntu have, or a JACK server.",
+                 "An internet connection and a terminal window.")
+    s += [P("Copy these lines into the terminal and press Enter:")]
+    s += [CMD("U=https://github.com/branelectro/portadaw", "curl -fsSL \\", "  $U/releases/latest/download/install.sh \\", "  | bash")]
+    s += [P("It ends with the word <i>Installed</i>. Look for <b>PORTADAW 414 MKII</b> in your applications menu; if it is "
+            "not there yet, log out and in again. If it says the audio library is missing, run the command it shows, "
+            "then start the program.")]
+    s += [P("<b>To update</b>, run the same command again. <b>To remove it</b>, run it with the removal option; your "
+            "tapes and settings are left alone:")]
+    s += [CMD("U=https://github.com/branelectro/portadaw", "curl -fsSL \\", "  $U/releases/latest/download/install.sh \\", "  | bash -s -- --uninstall")]
+    s += [sub("Building it yourself")]
+    s += [P("This builds the program on your own computer from its folder. It takes a few minutes and is done once. "
+            "It has been tried on Fedora 45; other distributions should work but have not been tested.")]
     s += [sub("Before you start")]
     s += bullets("The complete program folder, copied to your computer.",
                  "An internet connection and your administrator password, to fetch the building tools.",
@@ -721,10 +737,10 @@ def story():
     s += [P("Look for <b>PORTADAW 414 MKII</b> in your applications menu. If it is not there yet, log out and in again. "
             "You can also run it straight from the program folder:"), CMD("./build/portadaw414")]
     s += [P("Only one copy runs at a time. Next, turn to <i>Setting Up</i> to plug in.")]
-    s += [sub("Updating")]
+    s += [sub("Updating a built copy")]
     s += [P("Put the new program folder in place, then run <b>make clean</b> and <b>./build.sh --install</b> again. "
             "Quit and restart a running copy. Your tapes and settings are kept.")]
-    s += [sub("Removing")]
+    s += [sub("Removing a built copy")]
     s += [P("In the program folder, type:"), CMD("make uninstall")]
     s += [P("This takes out the program and its menu entry. Your tapes and settings are left alone.")]
 

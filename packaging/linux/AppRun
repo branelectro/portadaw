@@ -1,0 +1,6 @@
+#!/bin/sh
+# Starts the bundled program with the bundled libraries.
+HERE="$(dirname "$(readlink -f "$0")")"
+export APPDIR="$HERE"
+for hook in "$HERE"/apprun-hooks/*.sh; do [ -r "$hook" ] && . "$hook"; done
+exec "$HERE/usr/bin/portadaw414" "$@"

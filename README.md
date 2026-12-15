@@ -2,14 +2,26 @@
 
 A software 4-track cassette recorder for Linux. Personal project.
 
-## Run it
+## Install
 
-    ./build/portadaw414            # already built on this machine (Fedora 45)
-    ./build.sh --install              # rebuild and add it to your app menu
+Linux, 64-bit (Ubuntu 22.04, Debian 12, Fedora 36 or newer, or similar), with
+PipeWire (its JACK support is standard) or a JACK server. One command, no
+administrator password; it adds PORTADAW 414 MKII to your applications menu:
 
-`./build.sh` tells you which packages to install if any are missing. The build
-in `build/` is for this system; on another distro, build from source.
-It needs PipeWire (with its JACK support) or a running JACK server.
+    curl -fsSL https://github.com/branelectro/portadaw/releases/latest/download/install.sh | bash
+
+Run it again to update. To remove it (your tapes and settings stay):
+
+    curl -fsSL https://github.com/branelectro/portadaw/releases/latest/download/install.sh | bash -s -- --uninstall
+
+This is a beta: it has only been tried on Fedora 45 and Ubuntu 22.04.
+
+## Build it yourself
+
+    ./build.sh --install              # build and add it to your app menu
+    ./build/portadaw414               # or run it straight from the folder
+
+`./build.sh` tells you which packages to install if any are missing.
 
 The full operator's manual, in period style, is
 [docs/PORTADAW 414 MKII Operation Manual.pdf](docs/PORTADAW%20414%20MKII%20Operation%20Manual.pdf).

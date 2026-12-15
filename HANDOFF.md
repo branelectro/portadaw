@@ -71,7 +71,95 @@ I think I'm fine with the current branding, it is different enough and since it 
 ~~~~
 
 ~~~~text
+ok so I think I would like to release this app to the public. How best should we do this? I want to make it as easy to download and install as possible. what about a simple shell command that can download the app and create an icon in the app library of the machine so that it appears just like any other app? Is that possible? Do we need to create a github account?
+~~~~
+
+~~~~text
+why is my gmail account included? Where did that come from?
+~~~~
+
+~~~~text
+rewrite the history to use branai@localhost
+~~~~
+
+~~~~text
+yes, remove the photo from the history too
+~~~~
+
+~~~~text
+yes, trim the personal details in HANDOFF.md
+~~~~
+
+~~~~text
+yes, scrub the history
+~~~~
+
+~~~~text
 can you change the "bdx" under the tape deck to be in lower case and sort of have the same style as the dbx logo on that photo that I sent earlier?
+~~~~
+
+~~~~text
+ok make it slightly smaller, make the "noise reduction..." part slightly bigger, and make it lower so that the bottom of the letters line up with the bottom of the bdx logo
+~~~~
+
+~~~~text
+is everything necessary updated in the project folder so that i can easily handoff to another model?
+~~~~
+
+~~~~text
+use GPL-3.0
+~~~~
+
+~~~~text
+let's design the app icon, the little icon to appear in the apps collection on the pc. I'm thinking a little cassette tape with the red, orange, yellow, and blue from the manual on the same off-white background
+~~~~
+
+~~~~text
+what if instead of a cassette we try to do a super simplistic rendition of the portastudio 414 mkii? just like 4 tracks and the cassette spot would be enough to sell the look, is it too small for that?
+~~~~
+
+~~~~text
+make the recorder bigger and chunkier
+~~~~
+
+~~~~text
+I'm almost thinking make the portastudio itself all one color and have the colored stripes from the manual in the background, unless you think that would be too busy
+~~~~
+
+~~~~text
+I think I made a mistake at some point, prev6 is the one we should go with (prev6 = recorder at 80% size on off-white, four thin stripes of 9 units behind it; now packaging/portadaw414.svg)
+~~~~
+
+~~~~text
+how difficult will it be to make mac and windows versions? Will I just have to load claude code onto a mac and a windows pc?
+~~~~
+
+~~~~text
+yes, add it to the plan in HANDOFF.md
+~~~~
+
+~~~~text
+so for the github repo, if I plan to make other variations of this idea, maybe with 8 tracks someday, should I make one repo called "portadaw" and store all the versions in there, or should I make a different repo for each app, like "portadaw414" and "portadaw424" or something like that?
+~~~~
+
+~~~~text
+yes, add the one-repo plan to HANDOFF.md and please walk me through the rest of the configuration for the github repo, what I need to enter
+~~~~
+
+~~~~text
+ok I set up the gh thing, what else do you need? The github repo is https://github.com/branelectro/portadaw
+~~~~
+
+~~~~text
+yes, remove the old manual and upload it
+~~~~
+
+~~~~text
+yes, start on the installer
+~~~~
+
+~~~~text
+test the installer
 ~~~~
 
 ---
@@ -297,17 +385,38 @@ reference photo and personal details (home path, audio interface name) were
 removed from all history (photo is local-only, git-ignored); the manual has an
 install chapter; version is automatic (`./version.sh`, currently 1.0.7).
 
-Agreed plan, not started (do in this order, and ask before publishing anything):
-1. License: owner chose GPL-3.0 (done: `LICENSE`, README section). Source files
-   have no per-file headers; optional.
-2. Once the repo address arrives: add the remote only when told, and push only
-   when told.
-3. One-line installer: `install.sh` attached to each GitHub release, run as
-   `curl -fsSL <release-url>/install.sh | bash`. It downloads a prebuilt
-   AppImage into the user's home, adds the `.desktop` entry and icon (see
-   `packaging/`), and needs no root. Build the AppImage in GitHub Actions on an
-   older Ubuntu LTS so it runs on older distros; test on Fedora, Ubuntu, Arch.
-   Call the first release a beta (only Fedora 45 has been tested).
+Release packaging (written 2026-12-15, tested locally, NOT yet run on GitHub):
+* `packaging/linux/build-bundle.sh` builds the download: on Ubuntu 22.04 it builds
+  libsndfile 1.2.2 (the system one is too old for MP3), compiles the app, and
+  uses linuxdeploy + its GTK plugin (both pinned by checksum) to collect GTK and
+  other libraries into a folder, then packs `portadaw414-VERSION-linux-x86_64.tar.gz`
+  (+ `.sha256`). libjack is deliberately NOT bundled (PipeWire/JACK supply it).
+  `packaging/linux/AppRun` replaces linuxdeploy's AppRun symlink so the GTK hooks run.
+  It is a tarball, not an AppImage, so no FUSE is needed.
+* `install.sh` (also attached to each release): downloads the tarball from the
+  latest release, verifies the checksum, unpacks it to `~/.local/share/portadaw414`,
+  links `~/.local/bin/portadaw414`, writes the menu entry and icon, and warns if
+  libjack is missing. `--uninstall` removes it. `PORTADAW_TAG` picks a version;
+  `PORTADAW_BASE_URL` points it elsewhere (used for local tests with `file://`).
+* `.github/workflows/release.yml`: on a pushed tag `vX.Y.Z` (must equal
+  `v$(./version.sh)`) it builds on ubuntu-22.04 and creates the release with the
+  tarball, checksum and install.sh; "Run workflow" only builds an artifact. The
+  release is deliberately NOT marked pre-release, because GitHub's `latest`
+  download URL ignores pre-releases; the notes call it a beta.
+* Tested locally in a podman Ubuntu 22.04 container: the package builds, runs
+  headlessly (`--screenshot`) with no GTK or libsndfile installed from the
+  system, and `install.sh` installs, updates, rejects a bad checksum, reports a
+  missing release, and uninstalls (throwaway HOME, `file://` base URL). The
+  bundle needs only the basic desktop libraries every desktop has (libX11,
+  fontconfig, freetype, harfbuzz, fribidi, xcb, wayland-client) and libjack.
+  Not tested: a real GitHub release, a real audio session from the bundle, other distros.
+* To release: commit, then `git tag v$(./version.sh) && git push origin main --tags`
+  (ask the owner first; a release is public).
+Remaining plan steps:
+1. Done: license GPL-3.0.
+2. Done: repo created and pushed.
+3. Done as above; next is the first tagged release and a test of the real
+   one-line command on a clean machine or VM.
 4. Later, optionally Flathub. Its policy (as of late 2026) requires disclosing
    AI-generated material and forbids AI-written manifests/submission text, so the
    owner would write the manifest and submission themselves.

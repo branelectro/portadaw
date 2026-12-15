@@ -1,0 +1,60 @@
+name: Build and release
+
+# Push a tag such as v1.0.9 (the number printed by ./version.sh) to publish a release.
+# "Run workflow" on the Actions page only builds, and keeps the result for 7 days.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    # An older system on purpose: the result then runs on newer ones too.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version number counts commits
+
+      - name: Tag matches the version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          want="v$(./version.sh)"
+          [ "$GITHUB_REF_NAME" = "$want" ] || { echo "Tag $GITHUB_REF_NAME does not match version $want"; exit 1; }
+
+      - name: Build
+        run: packaging/linux/build-bundle.sh "$PWD/dist"
+
+      - name: Name the files for the installer
+        run: |
+          cd dist
+          cp portadaw414-*-linux-x86_64.tar.gz portadaw414-linux-x86_64.tar.gz
+          sha256sum portadaw414-linux-x86_64.tar.gz > portadaw414-linux-x86_64.tar.gz.sha256
+          cp ../install.sh install.sh
+          ls -l
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-bundle
+          path: |
+            dist/portadaw414-linux-x86_64.tar.gz
+            dist/portadaw414-linux-x86_64.tar.gz.sha256
+            dist/install.sh
+          retention-days: 7
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/portadaw414-linux-x86_64.tar.gz dist/portadaw414-linux-x86_64.tar.gz.sha256 dist/install.sh \
+            --title "PORTADAW 414 MKII $GITHUB_REF_NAME (beta)" \
+            --notes "Beta release for Linux (64-bit, glibc 2.35 or newer). Install with:
+
+          \`curl -fsSL https://github.com/${{ github.repository }}/releases/latest/download/install.sh | bash\`
+
+          See the README and the operation manual in the repository for how to use it."
