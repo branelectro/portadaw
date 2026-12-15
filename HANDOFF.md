@@ -227,8 +227,10 @@ update the handoff with the landing page, can you also make a rule in the projec
   (a DNS TXT record at the registrar), submit the sitemap, then post it around.
   **Done by the owner (Dec 2026):** Google Search Console Domain property verified
   (TXT record in Porkbun DNS; keep it), sitemap `https://portadaw.app/sitemap.xml`
-  submitted (a Domain property needs the full URL), indexing requested. Bing is
-  still to do (steps below).
+  submitted (a Domain property needs the full URL), indexing requested. Bing: the
+  owner says it is done (Dec 2026); Claude cannot see Bing's dashboard. No Bing
+  verification record, meta tag or BingSiteAuth.xml exists on the site, which fits the
+  Google Search Console import route (no new record needed). Steps kept below.
 * **Bing Webmaster Tools (owner to do; also feeds DuckDuckGo and others).** The menu
   names may have changed, so go by the intent:
   1. Open <https://www.bing.com/webmasters> and sign in with a Microsoft, Google or
@@ -247,7 +249,6 @@ update the handoff with the landing page, can you also make a rule in the projec
   5. Optional: use **URL Submission** for `https://portadaw.app/`, `/app/` and `/linux/`.
   6. Check back after a few days: Sitemaps should show success and Search Performance
      starts filling in over the following weeks. Keep the verification record in DNS.
-  When done, change "Bing is still to do" above to "done".
 * **Searches for "Tascam" / "Portastudio":** the home page has a visible "A software
   Portastudio" section saying the app is an independent tribute modelled on the
   TASCAM Portastudio 414 MKII, with a trademark note, and the meta description says
