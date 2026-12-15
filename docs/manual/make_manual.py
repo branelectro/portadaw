@@ -220,20 +220,6 @@ def panel_image():
 PANEL = panel_image()
 
 
-def badge(which, colour):
-    """The app's own lettering, tinted, as an image for the page."""
-    prefix = os.path.join(TMP, "badge")
-    subprocess.run([os.path.join(ROOT, "build", "portadaw414"), "--logos", prefix], check=True)
-    alpha = Image.open("%s-%s.png" % (prefix, which)).convert("RGBA").getchannel("A")
-    alpha = alpha.crop(alpha.getbbox())
-    im = Image.new("RGBA", alpha.size, colour + (0,))
-    im.putalpha(alpha)
-    return im
-
-
-def place(c, im, x, y, width, right=False):
-    h = width * im.height / im.width
-    c.drawImage(ImageReader(im), x - width if right else x, y, width, h, mask="auto")
 VX, VY = 108, 362          # panel coordinates of the picture's top-left corner
 
 
@@ -527,12 +513,18 @@ def on_cover(c, doc):
         c.setFillColor(col)
         c.rect(0, h - 150 - i * 17, w, 12, stroke=0, fill=1)
     c.setFillColor(INK)
-    ink = (0x1d, 0x1b, 0x18)
-    place(c, badge("maker", ink), w - 38, h - 46, 170, right=True)
-    place(c, badge("model", ink), 38, h - 92, w - 76)
+    c.setFont(HEAD, 40)
+    c.drawString(38, h - 66, "PORTADAW")
+    c.setFont(HEAD, 17)
+    c.drawRightString(w - 38, h - 52, "BRANELECTRO")
+    c.setFont(HEAD, 40)
+    c.setFont(HEAD, 76)
+    c.drawString(36, h - 134, "414")
+    c.setFont(HEAD, 24)
+    c.drawString(194, h - 90, "MKII")
     c.setFont(CONDB, 13)
-    c.drawString(38, h - 118, "SOFTWARE 4-TRACK CASSETTE RECORDER")
-    c.drawRightString(w - 38, h - 118, "FOR LINUX")
+    c.drawString(194, h - 106, "SOFTWARE 4-TRACK CASSETTE RECORDER")
+    c.drawString(194, h - 123, "FOR LINUX")
     img = ImageReader(PANEL)
     pw = w - 64
     ph = pw * PANEL.height / PANEL.width

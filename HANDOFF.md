@@ -58,6 +58,10 @@ you don't need to add the version number to the manual, it can just be updated a
 [photo of the 414 MkII] instead can we make it all uppercase in PORTADAW just like the original, and can we sort of copy the typeface of the original in this photo?
 ~~~~
 
+~~~~text
+I think I like how the text in the manual looked better before, can you change the typeface and style back to the way it was before but keep the new text
+~~~~
+
 ---
 
 ## 3. Where things stand
@@ -184,7 +188,7 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 | `src/export.h/.cpp` | offline mixdown and WAV/FLAC/MP3 writing |
 | `src/audio.h/.cpp` | JACK client, patching, latency query |
 | `src/gui.h/.cpp` | panel drawing, mouse/keys, patch bay, tape and eject dialogs, settings, autosave |
-| `src/wordmark.h` | the panel name badges as hand-built vector letters; `--logos prefix` writes them as PNGs for the manual |
+| `src/wordmark.h` | the panel name badges as hand-built vector letters; `--logos prefix` writes them as PNGs (unused: the owner preferred the manual's own fonts) |
 | `tests/test_engine.cpp` | figures from the manuals, recorder behaviour, 4-track, CPU load |
 | `tests/test_ui.cpp` | includes `gui.cpp` and sends synthetic events |
 | `docs/MODEL.md` | what is exact and what is approximated |
