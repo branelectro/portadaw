@@ -162,6 +162,14 @@ yes, start on the installer
 test the installer
 ~~~~
 
+~~~~text
+I'm curious if it's possible to make this daw browser based instead of something that you download and install?
+~~~~
+
+~~~~text
+yes please, add it to the handoff but don't start the test, I'd like to hand this off to a new chat to start fresh
+~~~~
+
 ---
 
 ## 3. Where things stand
@@ -412,6 +420,13 @@ Release packaging (written 2026-12-15, tested locally, NOT yet run on GitHub):
   Not tested: a real GitHub release, a real audio session from the bundle, other distros.
 * To release: commit, then `git tag v$(./version.sh) && git push origin main --tags`
   (ask the owner first; a release is public).
+State at hand-off (2026-12-15): all work is committed locally; the last push to
+GitHub was before the installer. **Unpushed:** the installer, package build,
+release workflow, icon, manual install chapter and README install section.
+No release or tag exists. The owner has not yet said to push or publish
+v1.0.9 (it makes the download public); ask first. Tools used in this session
+that need no setup: `gh` (logged in as `branelectro`), `podman` (Ubuntu 22.04
+container test; see the build script), `inkscape` (renders the icon).
 Remaining plan steps:
 1. Done: license GPL-3.0.
 2. Done: repo created and pushed.
@@ -420,6 +435,34 @@ Remaining plan steps:
 4. Later, optionally Flathub. Its policy (as of late 2026) requires disclosing
    AI-generated material and forbids AI-written manifests/submission text, so the
    owner would write the manifest and submission themselves.
+
+Browser version (owner asked 2026-12-15; discussed, NOT started; the owner wants a
+fresh chat to begin it, so do not start unprompted). Idea: a static web app on
+GitHub Pages (free, no install, runs on Windows/Mac/Linux/Chromebook; installable
+as a PWA with the new icon). It would likely replace steps 5-6 below as the way to
+reach Mac and Windows users, while the Linux download stays the best-sounding build.
+* Engine: compile `src/engine.*`, `tape.*`, `circuits.h`, `dsp.h` to WebAssembly
+  (Emscripten), run in an AudioWorklet. Same DSP, so the same sound.
+* Panel: `src/gui.cpp` is Cairo drawing; the canvas 2D API is close to it, so port
+  `onDraw`, the control table and the wordmarks (`wordmark.h`) fairly directly.
+  Event handling (drag, scroll, shift fine control, double-click reset, keys) moves to JS.
+* Audio I/O: replace JACK with getUserMedia (device and channel choice) and
+  AudioContext/`setSinkId` for output. The click-a-jack patching becomes a device/
+  channel picker. Needs HTTPS (Pages has it). Overdub alignment needs a measured
+  round-trip calibration step (browser latency is typically 10-40 ms and varies).
+* Tapes: about 46 MB per minute; store in the Origin Private File System /
+  IndexedDB (Chrome best); export WAV/FLAC/MP3 with libsndfile or lame compiled to wasm.
+* Risks: latency and dropouts (background tabs), multi-channel input only solid
+  in Chrome, Safari/Firefox quirks, memory for long tapes, sound can only be judged
+  by the owner or testers on real machines.
+* Suggested first step (the owner agreed in principle): a small proof of concept that
+  compiles the engine to wasm and plays a test tone through the mixer in a page, to
+  check latency and sound before committing to the full port. Keep the Linux source
+  as is; put web files in their own folder (for example `web/`) so both build from
+  one repo (see the one-repo plan).
+Lessons that apply: `--screenshot` renders the panel without a display, useful for
+checking a canvas port against the Cairo output; `make test` engine figures must
+still pass for the wasm build.
 
 Later, after the Linux release (discussed with the owner; not started, do not
 begin unprompted):
