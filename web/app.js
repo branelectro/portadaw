@@ -6,6 +6,7 @@ import { createHelpers, VOLTS } from './engine-host.js';
 import { TapeStore, IndexedDbBackend } from './tape-store.js';
 import { TapeSession } from './tape-session.js';
 import { runExport } from './export.js';
+import { analyze } from './loopback.js';
 
 const $ = id => document.getElementById(id);
 const NUM_IN = 13, NUM_OUT = 9, BUS = 16;
@@ -24,7 +25,7 @@ const setup = {
   inDevice: '', outDevice: '', inChannels: 0, outChannels: 2,
   inMap: Array(NUM_IN).fill(-1), outMap: [-1, -1, -1, -1, 0, 1, -1, -1, -1],
   kind: Array.from({ length: NUM_IN }, (_, i) => (i <= 5 ? 0 : i === 6 ? 2 : 1)),
-  trimDb: Array(NUM_IN).fill(0), latencyOffsetMs: 0, ctl: null, firstRun: true,
+  trimDb: Array(NUM_IN).fill(0), latencyOffsetMs: 0, muteLive: true, ctl: null, firstRun: true,
 };
 try { Object.assign(setup, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'), {}); } catch { /* start fresh */ }
 let saveTimer = 0;
@@ -123,6 +124,7 @@ async function start(useInput) {
     node.port.addEventListener('message', ({ data }) => { if (data.status) { panel.status = data.status; lastCap = data.cap; } });
     node.port.start();
     panel.loadCtl(panel.ctl);
+    post({ muteLive: setup.muteLive });
     pushRoute(); updateLatency();
     setInterval(updateLatency, 1000);
     store = new TapeStore(new IndexedDbBackend());
@@ -132,10 +134,13 @@ async function start(useInput) {
     const last = localStorage.getItem('portadaw.lastTape');
     const tapes = await store.list();
     if (last && tapes.some(t => t.id === last)) await openTape(last); else await newTape(60);
-    window.portadaw = { panel, ctx, node, session, store, setup };
+    window.portadaw = { panel, ctx, node, session, store, setup, openInput, openOutput, measureLoop };
     $('overlay').hidden = true;
     if (useInput) {
-      try { await openInput(setup.inDevice); } catch (err) { toast('Could not open the input: ' + err.message); }
+      try {
+        await openInput(setup.inDevice);
+        if (setup.muteLive) toast('Live inputs are muted in the monitor: use your interface\'s direct monitoring to hear yourself. The tape is still heard, and you can change this in Setup.');
+      } catch (err) { toast('Could not open the input: ' + err.message); }
     }
   } catch (err) {
     $('startmsg').textContent = 'Could not start audio: ' + err.message;
@@ -255,6 +260,7 @@ function setupMenu(x, y) {
   popupMenu([
     { label: 'Patch bay…', action: openPatchBay },
     { label: 'Overdub timing…', action: openLatency },
+    { label: 'Direct monitoring: mute live inputs in the monitor', checked: setup.muteLive, action: () => { setup.muteLive = !setup.muteLive; post({ muteLive: setup.muteLive }); saveSetup(); toast(setup.muteLive ? 'Live inputs are muted in PHONES. Monitor them on your interface (direct monitoring); the tape is still heard.' : 'Live inputs are heard in PHONES again, delayed by the browser.'); } },
     { label: 'Test tone into MIC/LINE IN 1', checked: toneOn, action: () => { toneOn = !toneOn; post({ tone: toneOn }); } },
     { label: 'Zero every control', action: () => { for (let i = 0; i < 49; i++) if (i !== 48) panel.setCtl(i, panel.defaults[i]); } },
     { sep: true },
@@ -327,22 +333,29 @@ function openLatency() {
   $('ltresult').textContent = '';
   $('ltdlg').showModal();
 }
-$('ltmeasure').onclick = () => {
+// Send chirps out of one output channel and listen on one input channel; resolves with the analysis.
+function measureLoop(outCh, inCh, level = 0.3, pings = 5) {
+  return new Promise(resolve => {
+    post({ send: 0 });
+    const done = ({ data }) => {
+      if (!data.measured) return;
+      node.port.removeEventListener('message', done);
+      resolve(analyze(data.measured.captures.map(b => new Float32Array(b)), data.measured.rate));
+    };
+    node.port.addEventListener('message', done);
+    post({ measure: { outCh, inCh, level, pings } });
+  });
+}
+$('ltmeasure').onclick = async () => {
   if (!source) { $('ltresult').textContent = 'Open an audio input first (PATCH BAY).'; return; }
-  post({ send: 0 });
   $('ltmeasure').disabled = true; $('ltresult').textContent = 'Measuring…';
-  const done = ({ data }) => {
-    if (!data.measured) return;
-    node.port.removeEventListener('message', done); $('ltmeasure').disabled = false;
-    const r = data.measured;
-    if (r.error) { $('ltresult').textContent = r.error; return; }
-    setup.measured = { key: routeKey(), frames: r.frames };
-    updateLatency(); saveSetup();
-    $('ltresult').textContent = `Round trip ${(r.frames / ctx.sampleRate * 1000).toFixed(1)} ms (${r.heard} of ${r.sent} clicks heard, spread ${(r.spread / ctx.sampleRate * 1000).toFixed(1)} ms).`;
-    $('ltinfo').textContent = latencyText();
-  };
-  node.port.addEventListener('message', done);
-  post({ measure: { outCh: +$('ltout').value, inCh: +$('ltin').value } });
+  const r = await measureLoop(+$('ltout').value, +$('ltin').value);
+  $('ltmeasure').disabled = false;
+  if (r.error) { $('ltresult').textContent = r.error; return; }
+  setup.measured = { key: routeKey(), frames: r.frames };
+  updateLatency(); saveSetup();
+  $('ltresult').textContent = `Round trip ${(r.frames / ctx.sampleRate * 1000).toFixed(1)} ms (${r.heard} of ${r.sent} chirps heard, spread ${(r.spread / ctx.sampleRate * 1000).toFixed(1)} ms, ${r.snr} dB above the noise).`;
+  $('ltinfo').textContent = latencyText();
 };
 $('ltclear').onclick = () => { setup.measured = null; updateLatency(); saveSetup(); $('ltinfo').textContent = latencyText(); $('ltresult').textContent = 'Measurement cleared.'; };
 $('ltok').onclick = () => { setup.latencyOffsetMs = +$('ltms').value || 0; updateLatency(); saveSetup(); };

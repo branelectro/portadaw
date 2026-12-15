@@ -18,6 +18,7 @@ class PortadawProcessor extends AudioWorkletProcessor {
       else if (m.tone !== undefined) { this.tone = m.tone; this.applyRoute(); }
       else if (m.route) { this.route = m.route; this.applyRoute(); }
       else if (m.tapeProtect !== undefined) this.e.raw.pd_tape_protect(m.tapeProtect ? 1 : 0);
+      else if (m.muteLive !== undefined) this.e.raw.pd_mute_live(m.muteLive ? 1 : 0);
       else if (m.measure) this.meter.start({ ...m.measure, rate: sampleRate });
       else if (m.latency !== undefined) this.e.latency(m.latency);
       else if (m.tapeNew !== undefined) this.e.raw.pd_tape_new(m.tapeNew);
@@ -97,7 +98,7 @@ class PortadawProcessor extends AudioWorkletProcessor {
     this.phase += n;
     this.e.process(n);
     this.captureBlock(n);
-    if (this.meter.active) { const res = this.meter.process(inputs[0] || [], out, n); if (res) this.port.postMessage({ measured: res }); }
+    if (this.meter.active) { const res = this.meter.process(inputs[0] || [], out, n); if (res) { const bufs = res.captures.map(c => c.buffer); this.port.postMessage({ measured: { captures: bufs, rate: res.rate, level: res.level } }, bufs); } }
     for (let o = 0; o < 9; o++) {
       const ch = r.outMap[o];
       if (ch < 0 || !out[ch]) continue;

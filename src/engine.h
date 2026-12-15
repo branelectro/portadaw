@@ -94,6 +94,11 @@ public:
     std::atomic<float> inputGain[NUM_IN];   // volts per digital full scale
     std::atomic<bool> patched[NUM_IN];      // is a cable plugged into the jack?
     std::atomic<long> latencyFrames{0};     // interface round trip, for overdub alignment
+    // Direct-monitoring mode (browser build): the monitor section (PHONES, MON OUT) leaves out
+    // everything that comes in live (mic/guitar channels, stereo and sub inputs), so the
+    // performer hears the interface's own zero-latency monitor instead of a delayed copy.
+    // LINE OUT, the sends, the meters and what is recorded are not affected.
+    std::atomic<bool> muteLiveMonitor{false};
     Capture* capture = nullptr;
 
     explicit Engine(Controls& c);

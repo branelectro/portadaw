@@ -278,6 +278,7 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
         isPatched[i] = patched[i].load() && in[i];
         gain[i] = inputGain[i].load();
     }
+    const bool muteLive = muteLiveMonitor.load(std::memory_order_relaxed);
     const double noiseScale = std::sqrt(fsi_ / 2 / 20000.0);
     const double xlr = xlrGain();
     float meterPeak[4] = {};
@@ -366,6 +367,7 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
             // ---- input channels ---------------------------------------------
             const double gtr = softClip(guitar_.process(isPatched[IN_GUITAR] ? J[IN_GUITAR] : 0.0), kRailSwing);
             double busL = 0, busR = 0, e1 = 0, e2 = 0, post[4];
+            double mbusL = 0, mbusR = 0, me1 = 0, me2 = 0;      // what the monitor section hears
             for (int ch = 0; ch < 4; ++ch) {
                 const int xj = (ch & 1) ? IN_XLR_R : IN_XLR_L;
                 double mj = 0;
@@ -386,7 +388,16 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
                 busL += post[ch] * sPanL_[ch];
                 busR += post[ch] * sPanR_[ch];
                 e1 += post[ch] * eff1_[ch];
-                e2 += (static_cast<int>(c_[E2_SELECT]) == 1 ? tapeV[ch] : post[ch]) * eff2_[ch];
+                const double e2src = static_cast<int>(c_[E2_SELECT]) == 1 ? tapeV[ch] : post[ch];
+                e2 += e2src * eff2_[ch];
+                if (!(muteLive && sel != INPUT_TAPE)) {
+                    mbusL += post[ch] * sPanL_[ch];
+                    mbusR += post[ch] * sPanR_[ch];
+                    me1 += post[ch] * eff1_[ch];
+                    me2 += e2src * eff2_[ch];
+                } else if (static_cast<int>(c_[E2_SELECT]) == 1) {
+                    me2 += tapeV[ch] * eff2_[ch];               // TAPE CUE is tape, not live
+                }
             }
 
             // ---- stereo and sub inputs ---------------------------------------
@@ -397,10 +408,10 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
                 l78 = isPatched[IN_ST78L] ? J[IN_ST78L] : 0.0;
                 r78 = isPatched[IN_ST78R] ? J[IN_ST78R] : l78;
             }
-            busL += (l56 * st_[0] + l78 * st_[1]) * (47.0 / 75.0);
-            busR += (r56 * st_[0] + r78 * st_[1]) * (47.0 / 75.0);
-            busL += (isPatched[IN_SUB_L] ? J[IN_SUB_L] : 0.0) * (47.0 / 100.0);
-            busR += (isPatched[IN_SUB_R] ? J[IN_SUB_R] : 0.0) * (47.0 / 100.0);
+            const double liveL = (l56 * st_[0] + l78 * st_[1]) * (47.0 / 75.0) + (isPatched[IN_SUB_L] ? J[IN_SUB_L] : 0.0) * (47.0 / 100.0);
+            const double liveR = (r56 * st_[0] + r78 * st_[1]) * (47.0 / 75.0) + (isPatched[IN_SUB_R] ? J[IN_SUB_R] : 0.0) * (47.0 / 100.0);
+            busL += liveL; busR += liveR;
+            if (!muteLive) { mbusL += liveL; mbusR += liveR; }
 
             // ---- master, sends ----------------------------------------------
             sMaster_ += smoothK_ * (master_ - sMaster_);
@@ -411,6 +422,14 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
             const double lineR = softClip(-(180.0 / 47.0) * sumR * sMaster_ + 8e-6 * noiseScale * noise_.gauss(), kRailSwing);
             const double fx1 = softClip(2.46 * e1, kRailSwing);
             const double fx2 = softClip(2.46 * e2, kRailSwing);
+            // The monitor's own copy of the mix: the same circuit, without the live sources when asked.
+            double monL = lineL, monR = lineR, monFx1 = fx1, monFx2 = fx2;
+            if (muteLive) {
+                monL = softClip(-(180.0 / 47.0) * softClip(-(120.0 / 47.0) * mbusL, kRailSwing) * sMaster_, kRailSwing);
+                monR = softClip(-(180.0 / 47.0) * softClip(-(120.0 / 47.0) * mbusR, kRailSwing) * sMaster_, kRailSwing);
+                monFx1 = softClip(2.46 * me1, kRailSwing);
+                monFx2 = softClip(2.46 * me2, kRailSwing);
+            }
 
             // ---- record selectors, meters, tape write ------------------------
             double value[4] = {};
@@ -433,9 +452,9 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
             // ---- monitor section ---------------------------------------------
             double mL = 0, mR = 0;
             int pressed = 0;
-            if (c_[MON_LR] > 0.5f) { mL += lineL; mR += lineR; ++pressed; }
-            if (c_[MON_EFF1] > 0.5f) { mL += fx1; mR += fx1; ++pressed; }
-            if (c_[MON_EFF2] > 0.5f) { mL += fx2; mR += fx2; ++pressed; }
+            if (c_[MON_LR] > 0.5f) { mL += monL; mR += monR; ++pressed; }
+            if (c_[MON_EFF1] > 0.5f) { mL += monFx1; mR += monFx1; ++pressed; }
+            if (c_[MON_EFF2] > 0.5f) { mL += monFx2; mR += monFx2; ++pressed; }
             const double mk = sMon_ * 10.1 / (pressed + 1);
             const double phL = softClip(mL * mk, kRailSwing), phR = softClip(mR * mk, kRailSwing);
 

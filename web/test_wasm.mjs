@@ -48,4 +48,10 @@ console.log(`export  frames ${mix.length / 2}  L ${rms(0).toFixed(3)} dBFS  R ${
 const back = decodeWav(encodeWav(mix, 48000, 24, false));
 let err = 0; for (let i = 0; i < mix.length; i++) err = Math.max(err, Math.abs(back.samples[i] - mix[i]));
 console.log(`wav24 round trip: ${back.channels} ch, ${back.rate} Hz, max error ${err.toExponential(1)}`);
+e.raw.pd_mute_live(1);
+e.set(chCtl(0, CH.INPUT_SEL), INPUT.MICLINE);
+const liveMuted = run(1, true, OUT.PHONES_L);
+e.set(chCtl(0, CH.INPUT_SEL), INPUT.TAPE); e.send(CMD.REW); run(2, false, OUT.PHONES_L); e.send(CMD.STOP); run(0.1, false, OUT.PHONES_L); e.send(CMD.PLAY);
+const tapeMuted = run(1.5, false, OUT.PHONES_L);
+console.log(`muted   live ${liveMuted.toFixed(1)} dBV (silent), tape ${tapeMuted.toFixed(3)} dBV (still heard)`);
 console.log(`C-60 tape: ${x.pd_tape_chunks()} chunks/track, ${x.pd_tape_resident_chunks()} resident after the take, wasm memory ${(x.memory.buffer.byteLength / 1048576).toFixed(0)} MB`);

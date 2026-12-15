@@ -340,6 +340,32 @@ int main() {
         check("punch-out: erase-head gap after the punch, dB", level(out + 0.02, out + 0.10), -200, -40);
         check("punch-out: audio after the gap is kept, dB", level(2.3, 2.8), -4, 4);
     }
+    std::printf("Direct monitoring (live inputs muted in the monitor mix)\n");
+    {
+        Bench b;
+        b.set(0, FADER, 0.8); b.ctl.set(MASTER, 0.8f); b.ctl.set(MONITOR_LEVEL, 0.8f); b.set(0, PAN, 0.0);
+        const double liveOn = b.run(1.0, IN_ML1, 1000, -50, OUT_PHONES_L);
+        const double lineOn = b.run(1.0, IN_ML1, 1000, -50, OUT_LINE_L);
+        b.e->muteLiveMonitor = true;
+        const double phonesMuted = b.run(1.0, IN_ML1, 1000, -50, OUT_PHONES_L);
+        const double monMuted = b.run(1.0, IN_ML1, 1000, -50, OUT_MON_L);
+        const double lineMuted = b.run(1.0, IN_ML1, 1000, -50, OUT_LINE_L);
+        check("normally the live input is heard in PHONES, dBV", liveOn, -45, -20);
+        check("muted: PHONES carry no live input, dBV", phonesMuted, -300, -120);
+        check("muted: MON OUT carries no live input, dBV", monMuted, -300, -120);
+        check("muted: LINE OUT still carries it (level change, dB)", lineMuted - lineOn, -0.3, 0.3);
+        // a take on track 1 still records, and the tape is still heard
+        b.e->muteLiveMonitor = false;
+        b.rewind();
+        b.set(0, REC_FN, REC_DIRECT); b.e->muteLiveMonitor = true;
+        b.press(CMD_RECORD_PLAY); b.press(CMD_PLAY);
+        b.run(2.0, IN_ML1, 1000, -50, OUT_PHONES_L);
+        b.press(CMD_STOP); b.run(0.05);
+        b.set(0, REC_FN, REC_SAFE); b.set(0, INPUT_SEL, INPUT_TAPE);
+        b.tape.position = 0; b.press(CMD_PLAY);
+        const double tapeHeard = b.run(1.0, -1, 1000, -200, OUT_PHONES_L);
+        check("muted: the recording was still made and the tape is heard, dBV", tapeHeard, -50, -15);
+    }
     std::printf("Chunked tape store\n");
     {
         Tape t;

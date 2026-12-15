@@ -546,11 +546,32 @@ Findings / next steps for the port:
     overdub alignment instead of the browser's estimate, plus the user's extra offset. The
     Setup > Overdub timing dialog shows the browser's figures and runs the measurement.
     `web/test_loopback.mjs` checks the measurement against simulated delays (exact to a frame).
-    Still true: input capture through `getUserMedia` is the biggest part and cannot be made
-    much smaller from a web page; the real numbers on the owner's machine are not known yet
-    (ask for the Overdub timing readout and OS/interface). Direct monitoring on the interface
-    avoids the delay for what you hear while recording; the app aligns the take either way.
-    The Linux app (PipeWire/JACK) is the low-latency option.
+    MEASURED on the owner's machine (Fedora 45, Chromium 159, a 2-in/2-out USB interface, cable
+    loop from output 1 to input 2, PipeWire quantum 1024): round trip about 99-116 ms, steady
+    within a launch but different between launches; the browser reported ~41-49 ms output latency.
+    `--audio-buffer-size=128` on Chromium and/or forcing PipeWire's quantum to 128 lowered it
+    (click method, so indicative only: flag ~55-76 ms, quantum ~75 ms, both ~43-56 ms) but even then it is far from
+    "immediate", and a web page cannot set either (the flag is a launch option, the quantum is a
+    system setting). So for a live feel the app now has DIRECT MONITORING: `Engine::muteLiveMonitor`
+    (engine.h; default false, so the Linux app is unchanged) leaves every live source (mic/guitar
+    channels, stereo 5-8, sub in) out of the monitor mix (PHONES, MON OUT, monitor effects) while
+    LINE OUT, the sends, meters and recording are unaffected; tape channels are still heard.
+    The browser turns it on by default (Setup > "Direct monitoring", saved in settings; toast on
+    first microphone use). Tests: `make test` ("Direct monitoring"), `web/test_wasm.mjs`.
+    The input capture path through `getUserMedia` stays the largest part and cannot be made much
+    smaller from a web page. The Linux app (PipeWire/JACK) was not measured with this loop.
+    The measurement was rebuilt after real-hardware findings: a plain click detector missed clicks
+    because the interface rings and hums after each one (only 4 of 7, then 0 of 7 heard). It now
+    sends a 10 ms chirp and finds the delay by cross-correlation (`web/loopback.js`: `LoopbackMeter`
+    in the worklet, `analyze()` in the page). On the owner's loop it hears 7 of 7 chirps at 60-80 dB
+    above the noise, and `test_loopback.mjs` covers hum and noise bursts larger than the signal.
+    The result differs between browser launches (88.4 or 99.1 ms here, steady within one launch),
+    so measure again after reloading; the app stores the last measurement for the route.
+    Hardware testing notes: Playwright adds `--mute-audio` in headless mode, so real output needs
+    `ignoreDefaultArgs: ['--mute-audio']`; grant the microphone permission and use
+    `--use-fake-ui-for-media-stream` without the fake device flag to reach the real interface.
+    `pw-metadata -n settings 0 clock.force-quantum N` (0 = automatic) is a temporary,
+    system-wide setting: always restore it.
   - Tests: `web/test_browser.mjs` now drives the real panel (mouse drag/scroll/double-click,
     switches, keys, menus, patch bay, record, reload, restore, playback, all export formats,
     tape menu). 45 checks pass in headless Chromium (with Chromium's fake audio device). Note it needs ~150 ms between key clicks

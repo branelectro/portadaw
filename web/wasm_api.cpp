@@ -95,6 +95,8 @@ API void pd_patch(int jack, int plugged, float voltsPerFullScale) {
     g_engine->patched[jack] = plugged != 0;
     g_engine->inputGain[jack] = voltsPerFullScale;
 }
+// Direct monitoring: leave the live inputs out of the monitor (PHONES / MON OUT) mix.
+API void pd_mute_live(int on) { g_engine->muteLiveMonitor = on != 0; }
 API void pd_latency(long frames) { g_engine->latencyFrames = frames; }
 
 API void pd_process(int frames) {
