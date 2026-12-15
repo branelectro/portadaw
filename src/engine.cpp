@@ -383,7 +383,7 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
                 sFader_[ch] += smoothK_ * (fader_[ch] - sFader_[ch]);
                 sPanL_[ch] += smoothK_ * (panL_[ch] - sPanL_[ch]);
                 sPanR_[ch] += smoothK_ * (panR_[ch] - sPanR_[ch]);
-                post[ch] = softClip(eq_[ch].process(src * sFader_[ch]), kRailSwing);
+                post[ch] = njm4565Clip(eq_[ch].process(src * sFader_[ch]));
 
                 busL += post[ch] * sPanL_[ch];
                 busR += post[ch] * sPanR_[ch];
@@ -416,19 +416,19 @@ void Engine::process(const float* const in[NUM_IN], float* const out[NUM_OUT], i
             // ---- master, sends ----------------------------------------------
             sMaster_ += smoothK_ * (master_ - sMaster_);
             sMon_ += smoothK_ * (monPot_ - sMon_);
-            const double sumL = softClip(-(120.0 / 47.0) * busL, kRailSwing);
-            const double sumR = softClip(-(120.0 / 47.0) * busR, kRailSwing);
-            const double lineL = softClip(-(180.0 / 47.0) * sumL * sMaster_ + 8e-6 * noiseScale * noise_.gauss(), kRailSwing);
-            const double lineR = softClip(-(180.0 / 47.0) * sumR * sMaster_ + 8e-6 * noiseScale * noise_.gauss(), kRailSwing);
-            const double fx1 = softClip(2.46 * e1, kRailSwing);
-            const double fx2 = softClip(2.46 * e2, kRailSwing);
+            const double sumL = njm4565Clip(-(120.0 / 47.0) * busL);
+            const double sumR = njm4565Clip(-(120.0 / 47.0) * busR);
+            const double lineL = njm4565Clip(-(180.0 / 47.0) * sumL * sMaster_ + 8e-6 * noiseScale * noise_.gauss());
+            const double lineR = njm4565Clip(-(180.0 / 47.0) * sumR * sMaster_ + 8e-6 * noiseScale * noise_.gauss());
+            const double fx1 = njm4565Clip(2.46 * e1);
+            const double fx2 = njm4565Clip(2.46 * e2);
             // The monitor's own copy of the mix: the same circuit, without the live sources when asked.
             double monL = lineL, monR = lineR, monFx1 = fx1, monFx2 = fx2;
             if (muteLive) {
-                monL = softClip(-(180.0 / 47.0) * softClip(-(120.0 / 47.0) * mbusL, kRailSwing) * sMaster_, kRailSwing);
-                monR = softClip(-(180.0 / 47.0) * softClip(-(120.0 / 47.0) * mbusR, kRailSwing) * sMaster_, kRailSwing);
-                monFx1 = softClip(2.46 * me1, kRailSwing);
-                monFx2 = softClip(2.46 * me2, kRailSwing);
+                monL = njm4565Clip(-(180.0 / 47.0) * njm4565Clip(-(120.0 / 47.0) * mbusL) * sMaster_);
+                monR = njm4565Clip(-(180.0 / 47.0) * njm4565Clip(-(120.0 / 47.0) * mbusR) * sMaster_);
+                monFx1 = njm4565Clip(2.46 * me1);
+                monFx2 = njm4565Clip(2.46 * me2);
             }
 
             // ---- record selectors, meters, tape write ------------------------

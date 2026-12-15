@@ -86,15 +86,42 @@ harmonic at 22 mV in, 4 % at 26 mV, where the old model gave none). Driven much 
 the wave approaches a square wave plus a DC offset, which has no even harmonics, so the
 extra colour is in the onset of clipping. Tests: `make test`, "MIC/LINE preamp when pushed".
 
+### The NJM4565 stages
+The EQ (U102), the bus and master amplifiers (U151, U251) and the effects-bus pair (U152)
+are NJM4565LD (parts list; U152A/B placed on the mixer schematic, p. 26, with the same
+47k input resistors as the buses; that these are the effects buses is an inference). Source:
+Nisshinbo NJM4565 datasheet, Ver.20250306, e.g.
+<https://docs.rs-online.com/b20c/A700000015771646.pdf>. Its swing-versus-supply graph
+("Maximum Output Voltage Swing vs. Operating Voltage") is plotted only for **RL = 400 ohm**,
+read the same way as above:
+
+| Supply | +VOM (RL 400 ohm) | -VOM (RL 400 ohm) |
+|---|---|---|
+| +/-4 V | +2.8 V | -2.3 V |
+| **+/-4.5 V (the 414)** | **+3.2 V** | **-2.6 V** |
+| +/-6 V | +4.5 V | -3.8 V |
+| +/-15 V | +12.2 V | -11.2 V |
+
+At +/-15 V the datasheet's table gives +/-14 V typ for RL >= 2k, so the 400 ohm load costs
+about 2 V there; at +/-4.5 V the load current is much smaller, so the cost is smaller. The
+figures are used as read (`kNjm4565SwingPos`/`Neg`), which makes them a conservative lower
+bound on the real swing. One cross-check: the manual's maximum output level, +5 dBV (2.52 V
+peak, p. 2), fits just inside the -2.6 V side. `make test` checks this.
+
+Applied to: the channel EQ output, the bus summing amps, the master amps, the effects sends
+and the monitor chain's copies of the same stages. Effect to expect: running the master
+hot to the manual's maximum level now touches the knee (about 0.25 dB of compression on
+the negative peaks), and clipping is asymmetric like the preamp's.
+
 Still assumed, not sourced:
-* **The shape of the knee.** The graph gives the limits, not how an NJM2068 approaches
-  them. `softClip` keeps its earlier knee (linear to 85 % of the limit, then `tanh`).
-* **Every other stage still uses the old symmetric 3.5 V.** The EQ, buses, master,
-  monitor and effect sends are NJM4565LD (parts list), the headphone amp is an LA6515,
-  and the guitar input is a different stage. Their datasheets have not been pulled, so
-  they are not changed. The 4565 stages are the obvious next step.
+* **The shape of the knee.** The graphs give the limits, not how the chips approach them.
+  `softClip` keeps its earlier knee (linear to 85 % of the limit, then `tanh`).
+* **The 4565 limits are for a 400 ohm load** (see above), so probably a little low.
+* **Stages not covered:** the record/playback amps (tape side), the guitar input and the
+  LA6515 headphone and MON OUT drivers still use the old symmetric 3.5 V. The line and
+  monitor outputs also pass through DTC314TS emitter followers (Q151 to Q154) that are not
+  modelled.
 * The exact regulated rail, supply tolerance, temperature, and slew or input overload
   effects.
 * The XLR front end (NJM2068 U101 on the BALMIC board) is applied as a linear gain and is
   not clipped on its own.
-

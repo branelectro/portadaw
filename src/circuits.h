@@ -17,6 +17,17 @@ constexpr double kRailSwing = 3.5;   // peak output of a 4565/2068 on the single
 constexpr double kNjm2068SwingPos = 3.8;
 constexpr double kNjm2068SwingNeg = 3.0;
 
+// NJM4565 (EQ, bus, master and effects-bus amplifiers: U102, U151, U251, U152 on the
+// parts list). Its datasheet (Nisshinbo, Ver.20250306) plots "Maximum Output Voltage
+// Swing vs. Operating Voltage" only for RL = 400 ohm, a heavier load than any stage
+// here sees, so the real swing is probably somewhat larger. At +/-4.5 V the graph
+// reads +3.2 V and -2.6 V; these are used as they stand (a sourced, conservative
+// figure). The manual's maximum line level, +5 dBV (2.52 V peak), sits just inside
+// the -2.6 V side, which fits a stage rated at the onset of clipping.
+constexpr double kNjm4565SwingPos = 3.2;
+constexpr double kNjm4565SwingNeg = 2.6;
+inline double njm4565Clip(double v) { return softClipAsym(v, kNjm4565SwingPos, kNjm4565SwingNeg); }
+
 // Non-inverting stage whose gain pot sits in the feedback loop:
 //   MIC/LINE: NJM2068, Rf 220k, TRIM 10k (reverse log) + 68R, coupling cap 22u
 //   GUITAR:   NJM062,  Rf 470k, TRIM 10k (reverse log) + 100R, coupling cap 10u

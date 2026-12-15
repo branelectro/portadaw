@@ -245,8 +245,10 @@ update the handoff with the landing page, can you also make a rule in the projec
 * **Preamp clipping (Dec 2026, local commit, NOT yet published; owner has not tried it):**
   the MIC/LINE preamp now clips asymmetrically (+3.8 V / -3.0 V) from the NJM2068
   datasheet's swing curve at the 414's 9 V supply, instead of a generic symmetric
-  3.5 V. Evidence and what is still assumed (knee shape, all the NJM4565 stages,
-  guitar input) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
+  3.5 V, and the NJM4565 stages (EQ, buses, master, effects, monitor copies) clip at
+  +3.2 V / -2.6 V from that datasheet's RL = 400 ohm graph. Evidence and what is
+  still assumed (knee shape, the 400 ohm load, tape amps, guitar input, LA6515
+  headphone amp) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
   follow only factually sourced data until they can measure a real unit. Publishing it
   means a Linux release (`src/` changed) plus the site redeploy, after the owner approves.
 * **Rebuilding the manuals:** run `TZ=UTC python3 docs/manual/make_manual.py` (and with
