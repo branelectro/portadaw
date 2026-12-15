@@ -21,18 +21,13 @@ std::unique_ptr<Engine> g_engine;
 float g_in[NUM_IN][kMaxFrames];
 float g_out[NUM_OUT][kMaxFrames];
 float g_status[16];
+double g_state[6];
 } // namespace
 
-// Starts (or restarts) the machine with a blank tape of `tapeSeconds` per track.
-API int pd_init(int sampleRate, double tapeSeconds) {
+// Starts (or restarts) the machine with a blank C-46, C-60 or C-90.
+API int pd_init(int sampleRate, int cassette) {
     g_engine.reset();
-    g_tape.create(60);
-    g_tape.length = static_cast<long>(tapeSeconds * kTapeRate);
-    for (int t = 0; t < kTracks; ++t) {
-        g_tape.chunks[t].assign(g_tape.chunkCount(), nullptr);
-        g_tape.changed[t].assign(g_tape.chunkCount(), 0);
-    }
-    g_tape.position = 0; g_tape.used = 0;
+    g_tape.create(cassette);
     g_ctl.reset();
     g_engine = std::make_unique<Engine>(g_ctl);
     g_engine->prepare(sampleRate);
@@ -40,11 +35,27 @@ API int pd_init(int sampleRate, double tapeSeconds) {
     return 1;
 }
 
+// Put a fresh blank cassette in (stops the transport; controls stay as they are).
+API void pd_tape_new(int cassette) {
+    g_tape.create(cassette);
+    g_engine->setTape(&g_tape);
+}
+
+// Deck state that belongs to the tape: type, head position, counter zero, protect, used, length.
+API const double* pd_tape_state() {
+    g_state[0] = g_tape.type; g_state[1] = g_tape.position; g_state[2] = g_tape.counterZero;
+    g_state[3] = g_tape.protect ? 1 : 0; g_state[4] = double(g_tape.used); g_state[5] = double(g_tape.length);
+    return g_state;
+}
+API void pd_tape_restore(double position, double counterZero, int protect, double used) {
+    g_tape.position = position; g_tape.counterZero = counterZero; g_tape.protect = protect != 0;
+    g_tape.used = static_cast<long>(used);
+    g_engine->setTape(&g_tape);     // refresh the published position
+}
 // ---- tape chunks, for saving to / restoring from browser storage ------------
 API int pd_tape_chunks() { return int(g_tape.chunkCount()); }
 API int pd_tape_chunk_samples() { return int(Tape::kChunk); }
 API long pd_tape_used() { return g_tape.used; }
-API void pd_tape_set_used(long n) { g_tape.used = n; }
 // Pointer to a chunk's samples, or 0 if that part of the tape is blank.
 API const float* pd_tape_chunk(int t, int c) { return g_tape.chunks[t][c]; }
 // 1 if the chunk was written since pd_tape_clean(); lets JS save only what changed.

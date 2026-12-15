@@ -15,6 +15,9 @@
 This is one channel strip, to check sound, speed and latency. It is not the full panel yet. <b>Use headphones</b> if you enable the mic.</p>
 <div><button id="start">Start audio</button> <span id="info"></span></div>
 <div id="panel" hidden>
+ <p><b>TAPE</b> <select id="tapes"></select> <button id="open">Load</button> <button id="del">Delete</button>
+ &nbsp; <select id="ctype"><option value="60">C-60</option><option value="46">C-46</option><option value="90">C-90</option></select>
+ <button id="new">New tape</button> <span class="note" id="saved"></span></p>
  <p><button id="tone">Test tone (440 Hz)</button> <button id="mic">Microphone in</button></p>
  <label>CH 1 TRIM <input type="range" id="trim" min="0" max="1" step="0.001" value="0.5"></label>
  <label>CH 1 FADER <input type="range" id="fader" min="0" max="1" step="0.001" value="0.8"></label>
@@ -30,8 +33,10 @@ This is one channel strip, to check sound, speed and latency. It is not the full
 </div>
 <script type="module">
 import { chCtl, CH, G } from './engine-host.js';
+import { TapeStore, IndexedDbBackend } from './tape-store.js';
+import { TapeSession } from './tape-session.js';
 const $ = id => document.getElementById(id);
-let ctx, node, mic;
+let ctx, node, mic, session, store;
 $('start').onclick = async () => {
   $('start').disabled = true;
   try {
@@ -39,12 +44,22 @@ $('start').onclick = async () => {
     const module = await WebAssembly.compileStreaming(fetch('portadaw.wasm'));
     await ctx.audioWorklet.addModule('worklet.js');
     node = new AudioWorkletNode(ctx, 'portadaw', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
-      processorOptions: { module, tapeSeconds: 900 } });
+      processorOptions: { module, cassette: 60 } });
     node.connect(ctx.destination);
     node.port.onmessage = ({ data }) => data.status && show(data.status);
     $('info').textContent = `running at ${ctx.sampleRate} Hz, output latency ${(ctx.outputLatency * 1000 || ctx.baseLatency * 1000).toFixed(1)} ms`;
     $('panel').hidden = false;
     wire(); push();
+    store = new TapeStore(new IndexedDbBackend());
+    session = new TapeSession(node, store);
+    session.onSaved = () => { $('saved').textContent = 'saved to this browser ' + new Date().toLocaleTimeString(); };
+    window.portadaw = { ctx, node, session, store };
+    navigator.storage?.persist?.();
+    const last = localStorage.getItem('portadaw.lastTape');
+    const tapes = await store.list();
+    if (last && tapes.some(t => t.id === last)) await session.open(last);
+    else await session.newTape('Tape 1', 60);
+    await refreshTapes(); wireTapes();
   } catch (err) { $('info').textContent = 'Failed: ' + err.message; $('start').disabled = false; }
 };
 const set = (i, v) => node.port.postMessage({ set: [i, v] });
@@ -67,6 +82,28 @@ function wire() {
     } catch (err) { $('info').textContent = 'Microphone: ' + err.message; }
   };
   for (let i = 0; i < 4; i++) $('meters').insertAdjacentHTML('beforeend', `<div class="m"><i id="m${i}"></i></div>`);
+}
+const label = t => `${t.name} (C-${t.type}, ${(t.used / 48000 / 60).toFixed(1)} min)`;
+async function refreshTapes() {
+  const tapes = await store.list();
+  $('tapes').innerHTML = tapes.map(t => `<option value="${t.id}">${label(t).replace(/</g, '&lt;')}</option>`).join('');
+  if (session.id) $('tapes').value = session.id;
+  localStorage.setItem('portadaw.lastTape', session.id || '');
+  const e = await navigator.storage?.estimate?.();
+  if (e) $('saved').title = `browser storage: ${(e.usage / 1048576).toFixed(0)} MB used of ${(e.quota / 1048576).toFixed(0)} MB`;
+}
+function wireTapes() {
+  $('new').onclick = async () => { const n = await store.list(); await session.newTape(`Tape ${n.length + 1}`, +$('ctype').value); await refreshTapes(); };
+  $('open').onclick = async () => { await session.open($('tapes').value); await refreshTapes(); };
+  $('del').onclick = async () => {
+    const id = $('tapes').value;
+    if (!id || !confirm('Delete this tape from this browser? Its recording cannot be recovered.')) return;
+    await session.remove(id);
+    const left = await store.list();
+    if (left.length) await session.open(left[0].id); else await session.newTape('Tape 1', 60);
+    await refreshTapes();
+  };
+  setInterval(refreshTapes, 5000);
 }
 function show(s) {
   const T = ['STOP', 'PLAY', 'RECORD', 'REW', 'FFWD'];

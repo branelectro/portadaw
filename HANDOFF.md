@@ -475,11 +475,28 @@ Findings / next steps for the port:
   unchanged. A full C-60 now costs 64 MB of wasm memory (was ~690 MB); a 3 s take on one track
   holds 2 of 83 chunks. New tests in `make test` ("Chunked tape store"); sound is bit-identical
   (parity numbers unchanged). Chunk access for JS is in `web/wasm_api.cpp` (`pd_tape_*`).
-  NEXT for tapes: persist chunks to OPFS/IndexedDB (save `changed` chunks, load with
-  `pd_tape_chunk_for_load`, then `pd_tape_set_used`) plus the tape position/zero/protect state.
+* DONE 2026-12-15, browser storage layer (`web/tape-store.js`, `web/tape-session.js`, worklet
+  flush code, tape picker in `web/index.html`): tapes live in IndexedDB (key/value: a `meta`
+  record with name, C-type, head position, counter zero, protect, used, plus one 2 MB record
+  per written chunk of a track). IndexedDB was chosen over OPFS because it works in every
+  browser; the worklet cannot reach it, so it posts changed chunks to the page, which stores
+  them. While recording at most one chunk is sent every 2 s; when idle everything changed is
+  sent. STOP, switching tape and reload all flush first. The last tape reopens automatically.
+  Tests: `NODE_PATH=<dir with playwright-core> CHROMIUM=/usr/bin/chromium-browser node web/test_browser.mjs`
+  runs the real page in headless Chromium: record 4.5 s, reload, tape reopens, plays back
+  (meter 0.138 live vs 0.129 from tape), new C-90, switch tapes. All pass. (playwright-core
+  was installed in the scratchpad, not in the repo; there is no package.json yet.)
+  Limits: a tab closed or crashed mid-take loses at most the last ~2 s of the chunk being
+  recorded; browser storage can be cleared by the user or evicted if `storage.persist()` is
+  refused (the page requests it); no tape rename UI or tape-file import/export yet (needed
+  so people can back up, share tapes, and for the Linux app to read them).
+* NOT done and needed for "record and export a finished stereo track like the download": the
+  mixdown export (`src/export.cpp` uses libsndfile; the browser needs the same offline render
+  through the engine plus a WAV writer, and ideally FLAC/MP3), and the EJECT key flow. Until
+  then the browser build records, saves and plays tapes but cannot yet export.
 * Not done: full panel port (`gui.cpp` Cairo -> canvas), multi-channel input and device
   choice, round-trip latency calibration for overdubs (`pd_latency` exists, nothing sets it),
-  tape save/load/export, GitHub Pages deploy + PWA, other browsers.
+  stereo export, GitHub Pages deploy + PWA, other browsers.
 * The POC page has not been run in a real browser by anyone yet; only the wasm engine
   (node) and JS syntax were checked.
 Original plan notes (still the design): Idea: a static web app on

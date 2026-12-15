@@ -1,7 +1,7 @@
 // Same scenario as parity.cpp, run through the WebAssembly build.
 import { readFileSync } from 'node:fs';
 import { createEngine, chCtl, CH, G, IN, OUT, CMD, INPUT, REC, VOLTS, VOLTS_PER_FULL_SCALE_OUT } from './engine-host.js';
-const e = createEngine(new WebAssembly.Module(readFileSync(new URL('./portadaw.wasm', import.meta.url))), 48000, 900);
+const e = createEngine(new WebAssembly.Module(readFileSync(new URL('./portadaw.wasm', import.meta.url))), 48000, 60);
 let phase = 0;
 function run(seconds, tone, outJack) {
   let acc = 0, n = 0;
