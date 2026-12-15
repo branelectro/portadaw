@@ -228,7 +228,26 @@ update the handoff with the landing page, can you also make a rule in the projec
   **Done by the owner (Dec 2026):** Google Search Console Domain property verified
   (TXT record in Porkbun DNS; keep it), sitemap `https://portadaw.app/sitemap.xml`
   submitted (a Domain property needs the full URL), indexing requested. Bing is
-  still to do.
+  still to do (steps below).
+* **Bing Webmaster Tools (owner to do; also feeds DuckDuckGo and others).** The menu
+  names may have changed, so go by the intent:
+  1. Open <https://www.bing.com/webmasters> and sign in with a Microsoft, Google or
+     Facebook account.
+  2. Easiest route: choose **Import** (from Google Search Console), allow access, pick
+     the `portadaw.app` property and import it. Bing then treats the site as verified
+     and brings the sitemap with it.
+  3. If importing is not offered: **Add a site** with `https://portadaw.app`, and verify
+     with a DNS record. Bing gives a CNAME (or TXT) record; add it at Porkbun under DNS
+     Records for `portadaw.app`, then click Verify. Do not touch the existing A, AAAA,
+     CNAME and Google TXT records. A meta-tag verification also works if it is added to
+     `landing/index.html` (the page CSP does not block a meta tag), but DNS keeps the
+     page clean.
+  4. Under **Sitemaps**, make sure `https://portadaw.app/sitemap.xml` is listed; submit it
+     if not (full URL).
+  5. Optional: use **URL Submission** for `https://portadaw.app/`, `/app/` and `/linux/`.
+  6. Check back after a few days: Sitemaps should show success and Search Performance
+     starts filling in over the following weeks. Keep the verification record in DNS.
+  When done, change "Bing is still to do" above to "done".
 * **Searches for "Tascam" / "Portastudio":** the home page has a visible "A software
   Portastudio" section saying the app is an independent tribute modelled on the
   TASCAM Portastudio 414 MKII, with a trademark note, and the meta description says
