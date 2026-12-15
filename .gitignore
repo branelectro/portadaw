@@ -6,3 +6,6 @@ docs/reference/
 *.p414
 *.tmp
 epyqnw1eymqzheejkdaz_600x.avif
+# package build output
+build-bundle/
+dist/
