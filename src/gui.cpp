@@ -948,9 +948,9 @@ void drawStaticPanel(cairo_t* cr) {
     rgb(cr, 0xe8eef3);
     wordmark::draw(cr, 1500, 800, wordmark::modelRuns(app->opt.noVersion ? "" : PORTADAW_VERSION, 14), false);
     {   // the noise-reduction mark, then the legend after it
-        const auto mark = wordmark::noiseRuns(13);
+        const auto mark = wordmark::noiseRuns(11);
         wordmark::draw(cr, 1030 + wordmark::width(mark, true, 2.4), 1127, mark, true, 2.4, 2.6);
-        text(cr, 1030 + wordmark::width(mark, true, 2.4) + 6, 1122, "NOISE REDUCTION SYSTEM/HIGH SPEED RECORDING", 9.5);
+        text(cr, 1030 + wordmark::width(mark, true, 2.4) + 6, 1128.4, "NOISE REDUCTION SYSTEM/HIGH SPEED RECORDING", 11);
     }
     const char* keys[] = {"RECORD", "PLAY", "REW", "F FWD", "STOP", "PAUSE", "EJECT"};
     const double kx[] = {1056, 1125, 1194, 1263, 1332, 1401, 1482};
