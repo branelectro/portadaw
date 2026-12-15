@@ -121,7 +121,7 @@ async function start(useInput) {
     ctx.destination.channelCount = Math.max(2, ctx.destination.maxChannelCount);
     ctx.destination.channelInterpretation = 'discrete';
     setup.outChannels = Math.min(ctx.destination.maxChannelCount || 2, BUS);
-    node.port.addEventListener('message', ({ data }) => { if (data.status) { panel.status = data.status; lastCap = data.cap; } });
+    node.port.addEventListener('message', ({ data }) => { if (data.status) { panel.status = data.status; lastCap = data.cap; hearHint(data.status); } });
     node.port.start();
     panel.loadCtl(panel.ctl);
     post({ muteLive: setup.muteLive });
@@ -212,6 +212,25 @@ function popupMenu(items, x, y) {
 }
 const closeOnOutside = e => { if (!e.target.closest('.menu')) closeMenus(); else addEventListener('pointerdown', closeOnOutside, { once: true, capture: true }); };
 function closeMenus() { document.querySelectorAll('.menu').forEach(m => m.remove()); }
+// While the tape is playing and a track has signal, say what keeps it from being heard.
+let hintSince = 0, hintAt = -1e9;
+function hearHint(st) {
+  const tracks = [6, 7, 8, 9].map(i => st[i] || 0);
+  if (st[0] !== 1 || Math.max(...tracks) < 0.02) { hintSince = 0; return; }
+  const now = performance.now(); if (!hintSince) hintSince = now;
+  if (now - hintSince < 1500 || now - hintAt < 12000) return;
+  const c = panel.ctl, why = [];
+  if (setup.outMap[4] < 0 && setup.outMap[5] < 0 && setup.outMap[0] < 0 && setup.outMap[1] < 0) why.push('no output is patched (click PHONES or LINE OUT and pick a channel)');
+  if (c[46] < 0.05) why.push('raise the MASTER fader');
+  if (c[38] < 0.05) why.push('turn up MONITOR level');
+  tracks.forEach((m, n) => {
+    if (m < 0.02) return;
+    if (c[n * 9 + 5] !== 0) why.push(`set CH ${n + 1} INPUT to TAPE`);
+    else if (c[n * 9 + 7] < 0.05) why.push(`raise the CH ${n + 1} fader`);
+  });
+  if (!why.length) return;
+  hintAt = now; toast('The tape is playing but you won\'t hear it yet: ' + why.join(', ') + '.');
+}
 let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 6000); }
 

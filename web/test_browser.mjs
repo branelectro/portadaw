@@ -149,6 +149,20 @@ const st = await status();
 check('the tape plays back the recording, meter', st[6] > 0.02, st[6].toFixed(3));
 check('the head moves through the take, s', st[3] > 0.5 && st[3] < 4.5, st[3].toFixed(2));
 check('the counter shows it', st[2] > 0, String(st[2]));
+await page.waitForTimeout(1800);
+check('playing with MONITOR level down says what to turn up', (await page.textContent('#toast')).includes('MONITOR'), (await page.textContent('#toast')).slice(0, 90));
+await page.evaluate(() => {          // listen at PHONES the way a speaker would
+  const { ctx, node } = window.portadaw; const sp = ctx.createChannelSplitter(16); node.connect(sp);
+  window.an = [0, 1].map(i => { const a = ctx.createAnalyser(); a.fftSize = 2048; sp.connect(a, i); return a; });
+  window.peak = async ms => { let m = 0; const t0 = performance.now(), buf = new Float32Array(2048);
+    while (performance.now() - t0 < ms) { for (const a of window.an) { a.getFloatTimeDomainData(buf); for (const v of buf) m = Math.max(m, Math.abs(v)); } await new Promise(r => setTimeout(r, 30)); } return m; };
+});
+const dbfs = v => 20 * Math.log10(Math.max(v, 1e-9));
+const quiet = dbfs(await page.evaluate(() => window.peak(500)));
+await page.evaluate(() => window.portadawPanel.setCtl(38, 0.8));
+await click(KIND.KEY, KEY.STOP); await click(KIND.KEY, KEY.REW); await page.waitForTimeout(1800); await click(KIND.KEY, KEY.STOP); await click(KIND.KEY, KEY.PLAY);
+const loud = dbfs(await page.evaluate(() => window.peak(1000)));
+check('the recording is audible at PHONES once MONITOR is up, dBFS', loud > -30 && loud > quiet + 6, `${loud.toFixed(1)} (was ${quiet.toFixed(1)})`);
 await page.screenshot({ path: join(tmpdir(), 'pd-panel-play.png') });
 await click(KIND.KEY, KEY.STOP);
 

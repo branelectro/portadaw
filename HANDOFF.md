@@ -574,6 +574,12 @@ Findings / next steps for the port:
     `web/`, `VERSION` or `version.sh`. If a file is added that the page loads, add it to the copy
     list in that workflow. The wasm and `web/version.js` are git-ignored, so they only exist in
     the published site.
+    "I can't hear the recording" (owner report, 2026-12-15): not a playback bug. Everything starts
+    turned down as on the hardware (channel fader, MASTER, MONITOR level all 0), a channel whose
+    INPUT switch is on MIC/LINE does not play tape, and direct monitoring silences live input in
+    PHONES. `hearHint()` in app.js now toasts which of these is missing while a track has signal
+    but is inaudible; the quick guide has a HEARING A RECORDING paragraph; `test_browser.mjs`
+    listens at the PHONES output with an AnalyserNode (silent at MONITOR 0, -22 dBFS when raised).
     Hardware testing notes: Playwright adds `--mute-audio` in headless mode, so real output needs
     `ignoreDefaultArgs: ['--mute-audio']`; grant the microphone permission and use
     `--use-fake-ui-for-media-stream` without the fake device flag to reach the real interface.
