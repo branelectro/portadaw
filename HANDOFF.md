@@ -435,8 +435,9 @@ Nothing here was requested; do not start on it unprompted.
   the datasheet's swing at +/-4.5 V, which is plotted only for a 400 ohm load
   (+3.2 V / -2.6 V), so it is probably a little low for the light loads they really
   drive. Possible follow-ups, all in `docs/MODEL.md`, "Preamp clipping":
-  * pull a datasheet figure for a lighter load (or the load-resistance graph at the
-    9 V supply) to correct the 400 ohm numbers;
+  * the lighter-load figure was looked for and does not exist in either datasheet
+    revision (only +/-15 V data for other loads). An estimate of about +3.9 V / -3.2 V
+    is derived in `docs/MODEL.md` but not applied; the owner decides whether to use it;
   * confirm from the mixer schematic (p. 26) that U152A/B are the effects buses, which
     was inferred;
   * the same treatment for the stages still on the old symmetric 3.5 V: the tape

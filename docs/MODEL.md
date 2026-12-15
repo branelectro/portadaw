@@ -113,6 +113,21 @@ and the monitor chain's copies of the same stages. Effect to expect: running the
 hot to the manual's maximum level now touches the knee (about 0.25 dB of compression on
 the negative peaks), and clipping is asymmetric like the preamp's.
 
+#### Is there a lighter-load figure? (checked, Dec 2026)
+No. Both datasheet revisions (Ver.2011-12-12 and Ver.20250306) plot swing against supply
+only for RL = 400 ohm. The other swing data are all at +/-15 V: the table (+/-14 V typ at
+RL >= 2k, +/-11.5 V typ at 25 mA), the temperature graph (RL = 2k) and "Maximum Output
+Voltage Swing vs. Load Resistance". From the last, read off the page: about 28 Vpp for
+RL >= 10k, about 27 at 2k and about 23.4 at 400 ohm, which agrees with the supply graph's
++12.2 V / -11.2 V at +/-15 V. So at +/-15 V a 400 ohm load costs about 2.3 V per side and a 2k
+load under 0.5 V. Both the table and the load graph imply an effective output resistance of
+roughly 80 to 100 ohm. Applying that to the +/-4.5 V reading (8 mA into 400 ohm) gives a
+light-load swing of roughly **+3.9 V / -3.2 V** (about +3.8 to +4.0 and -3.1 to -3.4). That is an
+estimate built from two datasheet points, not a reading, so the code still uses the
+400 ohm values. The NJM2068's sourced figures at +/-4.5 V (+3.8 V / -3.0 V, RL = 2k) are in
+the same range, which makes the estimate plausible. Using it would make the 4565 stages
+clip about 0.6 V later on each side.
+
 Still assumed, not sourced:
 * **The shape of the knee.** The graphs give the limits, not how the chips approach them.
   `softClip` keeps its earlier knee (linear to 85 % of the limit, then `tanh`).
