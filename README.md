@@ -1,0 +1,75 @@
+# Portastudio 414
+
+A software 4-track cassette recorder for Linux, modelled on the Tascam
+Portastudio 414 MkII. Personal project; not affiliated with or endorsed by
+TASCAM / TEAC.
+
+## Run it
+
+    ./build/portastudio414            # already built on this machine (Fedora 45)
+    ./build.sh --install              # rebuild and add it to your app menu
+
+`./build.sh` tells you which packages to install if any are missing. The build
+in `build/` is for this system; on another distro, build from source.
+It needs PipeWire (with its JACK support) or a running JACK server.
+
+## Plugging in
+
+Click any jack on the recorder (MIC/LINE IN, PHONES, the rear strip) and pick a
+channel from any audio interface, or use **PATCH BAY**. On first start your
+default interface is patched: inputs 1-2 to MIC/LINE 1-2, outputs to PHONES.
+
+For each input, tell it what is plugged in. This sets how much TRIM it needs,
+as on the hardware:
+
+| Setting | A -18 dBFS signal arrives as | TRIM |
+|---|---|---|
+| Microphone | -50 dBV | up |
+| Line | -10 dBV | down |
+| Instrument | -30 dBV | about half |
+
+If your interface already has gain knobs, keep its peaks around -12 dBFS and use
+*Source level correction* if the meters run hot or cold. There is no phantom
+power, as on the original.
+
+Turn off your interface's direct monitoring unless you want to hear the clean
+input next to the Portastudio's output. Use headphones when recording with a mic.
+
+## Workflow (same as the hardware)
+
+* **Record one channel to one track:** INPUT = MIC/LINE, RECORD FUNCTION = the
+  track number (switch up), set TRIM and fader, press RECORD then PLAY.
+* **Record a mix:** RECORD FUNCTION = L (tracks 1, 3) or R (tracks 2, 4) and PAN
+  the channels to that side. MASTER then sets the record level.
+* **Four at once:** set all four switches to their track numbers.
+* **Hear tape while overdubbing:** EFFECT 2 / TAPE CUE switch to TAPE CUE, press
+  the lowest MONITOR button, turn up the channels' EFFECT 2/TAPE CUE knobs.
+* **Punch in:** during PLAY, press RECORD (or the F key, the footswitch). STOP or
+  F punches out.
+* **Bounce:** INPUT = TAPE on the source channels, PAN them to one side, set the
+  empty track to that side, record.
+* **Mix down / export:** the **EJECT** key (added; the real unit has none).
+  Export the whole tape through the mixer as set, or your last playback pass
+  including every fader move. WAV, FLAC or MP3.
+
+Keys: Space play/stop, R record, P pause, Left/Right wind, F punch, E eject,
+0 reset counter. Drag or scroll knobs; Shift for fine; double-click resets.
+
+Tapes are saved to `~/Documents/Portastudio Tapes/` when the transport stops.
+Recording over a track erases it, with no undo, as on tape. Use the Tape menu to
+save a copy or punch out the protect tabs.
+
+Overdubs are shifted to make up for your interface's delay. If they still land
+early or late, adjust **Setup > Overdub timing**.
+
+## How close is it?
+
+See [docs/MODEL.md](docs/MODEL.md). In short: the mixer, EQ, preamp gain, pan,
+routing and levels follow the factory schematics. The tape, dbx and transport
+are modelled to meet the service manual's figures. None of it has been compared
+with a physical 414.
+
+## Tests
+
+    make test      # engine against the manual's figures
+    make uitest    # clicks through the panel off screen

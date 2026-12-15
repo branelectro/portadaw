@@ -1,0 +1,7 @@
+# build output
+build/
+# Tascam manuals: copyright TEAC, kept locally only
+docs/reference/
+# recordings and temporary files
+*.p414
+*.tmp
