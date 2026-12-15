@@ -13,6 +13,9 @@ TASCAM / TEAC.
 in `build/` is for this system; on another distro, build from source.
 It needs PipeWire (with its JACK support) or a running JACK server.
 
+The full operator's manual, in period style, is
+[docs/Portastudio 414 Operation Manual.pdf](docs/Portastudio%20414%20Operation%20Manual.pdf).
+
 ## Plugging in
 
 Click any jack on the recorder (MIC/LINE IN, PHONES, the rear strip) and pick a

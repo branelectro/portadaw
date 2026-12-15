@@ -42,6 +42,10 @@ when I run the app, it doesn't seem like record functions properly. I assume it'
 yes, add the "No track armed" message and then launch the app
 ~~~~
 
+~~~~text
+it seems right. could you create an operational manual in a pdf document for how to use the plugin and make it look like an old portastudio manual just for fun, but I also want it to cover everything the original manual covers so that people will know exactly how to use the app
+~~~~
+
 ---
 
 ## 3. Where things stand
@@ -162,6 +166,8 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 | `tests/test_engine.cpp` | figures from the manuals, recorder behaviour, 4-track, CPU load |
 | `tests/test_ui.cpp` | includes `gui.cpp` and sends synthetic events |
 | `docs/MODEL.md` | what is exact and what is approximated |
+| `docs/Portastudio 414 Operation Manual.pdf` | retro-styled user manual (unofficial, original text) |
+| `docs/manual/make_manual.py` | builds that PDF; update it when behaviour changes, then rerun |
 | `docs/reference/` | copies of the owner's and service manuals |
 | `README.md` | user guide |
 
