@@ -330,6 +330,15 @@ begin unprompted):
    show security warnings, so the README would need a short note.
    Settings/tapes paths need per-OS locations.
 
+Repository plan (owner asked, assistant recommended, owner agreed): ONE public
+GitHub repo named `portadaw` for every model (414 MKII first; an 8-track or others
+later) so the engine, tape model, drawing and audio code are shared. Create it
+empty (no README, license or .gitignore: the project has them). When a second model
+appears, move the shared code into `core/` and each model into its own folder,
+release per model (for example tag `414-v1.0.8`), and make `version.sh` count
+changes per model. Do not restructure before then. GitHub can rename a repo
+later and redirects the old links.
+
 Naming notes: on-screen and manual text says "BDX" where the original says
 "dbx" (code names such as `DBX_SW` and the saved setting key `dbx` are unchanged
 on purpose). The mark under the tape deck is lowercase "bdx" drawn by
