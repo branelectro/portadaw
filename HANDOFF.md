@@ -490,13 +490,32 @@ Findings / next steps for the port:
   recorded; browser storage can be cleared by the user or evicted if `storage.persist()` is
   refused (the page requests it); no tape rename UI or tape-file import/export yet (needed
   so people can back up, share tapes, and for the Linux app to read them).
-* NOT done and needed for "record and export a finished stereo track like the download": the
-  mixdown export (`src/export.cpp` uses libsndfile; the browser needs the same offline render
-  through the engine plus a WAV writer, and ideally FLAC/MP3), and the EJECT key flow. Until
-  then the browser build records, saves and plays tapes but cannot yet export.
+* DONE 2026-12-15, stereo export / EJECT (`web/export.js`, `render.js`, `wav.js`,
+  `export-worker.js`, `mp3-worker.js`, capture in `worklet.js`, EJECT dialog in `index.html`):
+  - "Whole tape through the mixer as set": a Web Worker with its own engine copy loads the
+    saved tape from IndexedDB, plays it from the start with every record function on SAFE and
+    no live inputs, and collects LINE OUT (the same job as `renderMixdown` in `src/export.cpp`,
+    including its +0.5 s tail). The panel settings come from the worklet (`getControls`), so
+    the live audio is not disturbed. Rendered at 48 kHz.
+  - "Last playback pass": the worklet records LINE OUT while the transport is PLAY and not
+    paused; a new pass starts when PLAY is pressed from another state; capped at 15 min.
+    (Done in JS at block resolution, not in `Engine::capture`, which pre-allocates too much
+    for wasm.)
+  - Formats: WAV 24-bit, WAV 16-bit, MP3 192 kbps (lamejs 1.2.1, LGPL-3.0, vendored unmodified
+    in `web/vendor/` with its licence) and the "raise peak to -1 dBFS" option. **FLAC is not
+    done** (the Linux app has it); it needs an encoder (libFLAC to wasm or a small encoder).
+  - Parity: `web/parity.cpp` (now linked with `src/export.cpp` + libsndfile; see the g++ line
+    below) and `web/test_wasm.mjs` both give export frames 164613, L -44.737 dBFS, R -107.276
+    dBFS; the WAV writer round-trips to 6e-8. `web/test_browser.mjs` clicks through the Eject
+    dialog in headless Chromium and checks the downloaded last-pass WAV, whole-tape WAV 24/16
+    (with normalise: peak -1.00 dBFS) and MP3 (header and size only; not decoded).
+    Native parity build: `g++ -O2 -std=c++20 web/parity.cpp web/wasm_api.cpp src/engine.cpp
+    src/tape.cpp src/export.cpp $(pkg-config --cflags --libs sndfile)` (no -DPORTADAW_WEB).
+  - So in the browser: record on any tape (C-46/60/90), then EJECT to download the stereo mix
+    of the whole tape, or of the last playback pass.
 * Not done: full panel port (`gui.cpp` Cairo -> canvas), multi-channel input and device
   choice, round-trip latency calibration for overdubs (`pd_latency` exists, nothing sets it),
-  stereo export, GitHub Pages deploy + PWA, other browsers.
+  FLAC export, GitHub Pages deploy + PWA, other browsers.
 * The POC page has not been run in a real browser by anyone yet; only the wasm engine
   (node) and JS syntax were checked.
 Original plan notes (still the design): Idea: a static web app on

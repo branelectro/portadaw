@@ -26,6 +26,15 @@ This is one channel strip, to check sound, speed and latency. It is not the full
  <label>BDX noise reduction <select id="dbx"><option value="1">ON</option><option value="2">OFF</option></select></label>
  <p>CH 1 RECORD FUNCTION <select id="recfn"><option value="1">SAFE</option><option value="0">1 (armed)</option></select>
  &nbsp; CH 1 INPUT <select id="insel"><option value="2">MIC/LINE</option><option value="0">TAPE</option></select></p>
+ <p><button id="eject">&#9167; EJECT (export stereo mix)</button></p>
+ <dialog id="ejdlg"><form method="dialog"><h3>Eject: mix down to stereo</h3>
+  <label><input type="radio" name="kind" value="whole" checked> Whole tape through the mixer as it is set now <span id="wholeinfo"></span></label>
+  <label><input type="radio" name="kind" value="last"> Last playback pass, with every fader and knob move you made <span id="lastinfo"></span></label>
+  <label>Format <select id="fmt"><option value="wav24">WAV, 24-bit</option><option value="wav16">WAV, 16-bit</option><option value="mp3">MP3, 192 kbps</option></select></label>
+  <label><input type="checkbox" id="norm"> Raise the level so the loudest peak is -1 dBFS</label>
+  <p class="note">Set INPUT to TAPE on the channels you want in a whole-tape mix.</p>
+  <progress id="prog" max="1" value="0" hidden style="width:100%"></progress> <div id="progtxt" class="note"></div>
+  <p><button id="go" value="go">Export</button> <button id="cancel" value="cancel">Close</button></p></form></dialog>
  <p><button data-cmd="3">&#9664;&#9664; REW</button><button data-cmd="1">&#9654; PLAY</button><button data-cmd="4">FFWD &#9654;&#9654;</button>
  <button data-cmd="0">&#9632; STOP</button><button data-cmd="2" id="rec">&#9679; REC + PLAY</button></p>
  <div class="meters" id="meters"></div>
@@ -35,8 +44,9 @@ This is one channel strip, to check sound, speed and latency. It is not the full
 import { chCtl, CH, G } from './engine-host.js';
 import { TapeStore, IndexedDbBackend } from './tape-store.js';
 import { TapeSession } from './tape-session.js';
+import { runExport } from './export.js';
 const $ = id => document.getElementById(id);
-let ctx, node, mic, session, store;
+let ctx, node, mic, session, store, lastCap = 0;
 $('start').onclick = async () => {
   $('start').disabled = true;
   try {
@@ -46,7 +56,7 @@ $('start').onclick = async () => {
     node = new AudioWorkletNode(ctx, 'portadaw', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2],
       processorOptions: { module, cassette: 60 } });
     node.connect(ctx.destination);
-    node.port.onmessage = ({ data }) => data.status && show(data.status);
+    node.port.onmessage = ({ data }) => { if (data.status) { lastCap = data.cap; show(data.status); } };
     $('info').textContent = `running at ${ctx.sampleRate} Hz, output latency ${(ctx.outputLatency * 1000 || ctx.baseLatency * 1000).toFixed(1)} ms`;
     $('panel').hidden = false;
     wire(); push();
@@ -92,7 +102,38 @@ async function refreshTapes() {
   const e = await navigator.storage?.estimate?.();
   if (e) $('saved').title = `browser storage: ${(e.usage / 1048576).toFixed(0)} MB used of ${(e.quota / 1048576).toFixed(0)} MB`;
 }
+function wireEject() {
+  const dlg = $('ejdlg');
+  $('eject').onclick = async () => {
+    node.port.postMessage({ send: 0 });
+    await session.flush();
+    const m = await store.meta(session.id), whole = m.used / 48000;
+    const mmss = x => `(${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')})`;
+    $('wholeinfo').textContent = mmss(whole); $('lastinfo').textContent = mmss(lastCap || 0);
+    dlg.querySelector('[value=whole]').disabled = whole < 0.2;
+    dlg.querySelector('[value=last]').disabled = !(lastCap > 0.5);
+    dlg.querySelector(lastCap > 0.5 ? '[value=last]' : '[value=whole]').checked = true;
+    $('prog').hidden = true; $('progtxt').textContent = '';
+    dlg.showModal();
+  };
+  $('cancel').onclick = e => { e.preventDefault(); dlg.close(); };
+  $('go').onclick = async e => {
+    e.preventDefault();
+    const kind = dlg.querySelector('[name=kind]:checked').value;
+    $('go').disabled = true; $('prog').hidden = false;
+    try {
+      const m = await store.meta(session.id);
+      const { blob, name } = await runExport({ node, session, kind, format: $('fmt').value, normalise: $('norm').checked,
+        tapeName: m.name, onProgress: (f, label) => { $('prog').value = f; $('progtxt').textContent = label; } });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      $('progtxt').textContent = `Saved ${name} (${(blob.size / 1048576).toFixed(1)} MB)`;
+    } catch (err) { $('progtxt').textContent = 'Could not export: ' + err.message; }
+    $('go').disabled = false;
+  };
+}
 function wireTapes() {
+  wireEject();
   $('new').onclick = async () => { const n = await store.list(); await session.newTape(`Tape ${n.length + 1}`, +$('ctype').value); await refreshTapes(); };
   $('open').onclick = async () => { await session.open($('tapes').value); await refreshTapes(); };
   $('del').onclick = async () => {

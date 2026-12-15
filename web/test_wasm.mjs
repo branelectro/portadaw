@@ -1,7 +1,11 @@
 // Same scenario as parity.cpp, run through the WebAssembly build.
 import { readFileSync } from 'node:fs';
+import { MemoryBackend, TapeStore } from './tape-store.js';
+import { renderWhole } from './render.js';
+import { encodeWav, decodeWav } from './wav.js';
 import { createEngine, chCtl, CH, G, IN, OUT, CMD, INPUT, REC, VOLTS, VOLTS_PER_FULL_SCALE_OUT } from './engine-host.js';
-const e = createEngine(new WebAssembly.Module(readFileSync(new URL('./portadaw.wasm', import.meta.url))), 48000, 60);
+const module = new WebAssembly.Module(readFileSync(new URL('./portadaw.wasm', import.meta.url)));
+const e = createEngine(module, 48000, 60);
 let phase = 0;
 function run(seconds, tone, outJack) {
   let acc = 0, n = 0;
@@ -27,5 +31,21 @@ e.send(CMD.REW); run(2, false, OUT.PHONES_L); e.send(CMD.STOP); run(0.1, false, 
 e.set(chCtl(0, CH.REC_FN), REC.SAFE); e.set(chCtl(0, CH.INPUT_SEL), INPUT.TAPE);
 e.send(CMD.PLAY);
 line('tape   ', run(1.5, false, OUT.PHONES_L));
+e.send(CMD.STOP); run(0.1, false, OUT.PHONES_L);
+// hand the recorded chunks to a store the way the page does, then render the whole tape
 const x = e.raw;
+const store = new TapeStore(new MemoryBackend());
+const id = await store.create('t', 60);
+for (let t = 0; t < 4; t++) for (let c = 0; c < x.pd_tape_chunks(); c++) {
+  const p = x.pd_tape_chunk(t, c);
+  if (p) await store.saveChunk(id, t, c, new Float32Array(x.memory.buffer, p, x.pd_tape_chunk_samples()).slice().buffer);
+}
+await store.updateState(id, { used: x.pd_tape_state_used?.() ?? new Float64Array(x.memory.buffer, x.pd_tape_state(), 6)[4] });
+const controls = Array.from({ length: 49 }, (_, i) => e.get(i));
+const { mix } = await renderWhole({ module, store, tapeId: id, controls });
+const rms = ch => { let a = 0; for (let i = ch; i < mix.length; i += 2) a += mix[i] * mix[i]; return 10 * Math.log10(a / (mix.length / 2)); };
+console.log(`export  frames ${mix.length / 2}  L ${rms(0).toFixed(3)} dBFS  R ${rms(1).toFixed(3)} dBFS`);
+const back = decodeWav(encodeWav(mix, 48000, 24, false));
+let err = 0; for (let i = 0; i < mix.length; i++) err = Math.max(err, Math.abs(back.samples[i] - mix[i]));
+console.log(`wav24 round trip: ${back.channels} ch, ${back.rate} Hz, max error ${err.toExponential(1)}`);
 console.log(`C-60 tape: ${x.pd_tape_chunks()} chunks/track, ${x.pd_tape_resident_chunks()} resident after the take, wasm memory ${(x.memory.buffer.byteLength / 1048576).toFixed(0)} MB`);

@@ -7,6 +7,8 @@ import { readFile } from 'node:fs/promises';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
+import { decodeWav } from './wav.js';
+import { readFile as rf } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -83,6 +85,37 @@ const st = await status(page);
 check('the tape plays back the recording, meter', st[6] > 0.02, st[6].toFixed(3));
 check('the head is moving through the take, s', st[3] > 0.5 && st[3] < 4.5, st[3].toFixed(2));
 await page.click('[data-cmd="0"]');
+
+console.log('Eject: export the stereo mix');
+async function eject(kind, fmt, norm = false) {
+  await page.click('#eject');
+  await page.waitForSelector('#ejdlg[open]');
+  await page.check(`#ejdlg [value=${kind}]`);
+  await page.selectOption('#fmt', fmt);
+  if (norm) await page.check('#norm');
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), page.click('#go')]);
+  const bytes = new Uint8Array(await rf(await dl.path()));
+  await page.click('#cancel');
+  return { name: dl.suggestedFilename(), bytes };
+}
+const rmsDb = x => { let a = 0; for (const v of x) a += v * v; return 10 * Math.log10(a / x.length); };
+let r = await eject('last', 'wav24');
+let w = decodeWav(r.bytes);
+check('last playback pass exports as a WAV', r.name.endsWith('.wav') && w.channels === 2 && w.bits === 24, r.name);
+check('the pass is about as long as it was played, s', w.samples.length / 2 / w.rate > 0.8 && w.samples.length / 2 / w.rate < 3, (w.samples.length / 2 / w.rate).toFixed(2));
+check('the pass has sound in it, dBFS', rmsDb(w.samples) > -60, rmsDb(w.samples).toFixed(1));
+r = await eject('whole', 'wav24');
+w = decodeWav(r.bytes);
+check('whole tape exports as 24-bit WAV', w.bits === 24 && w.rate === 48000, r.name);
+check('the mix is as long as the take, s', Math.abs(w.samples.length / 2 / w.rate - 4.5) < 0.6, (w.samples.length / 2 / w.rate).toFixed(2));
+check('the mix has the recording in it, dBFS', rmsDb(w.samples) > -60, rmsDb(w.samples).toFixed(1));
+r = await eject('whole', 'wav16', true);
+w = decodeWav(r.bytes);
+let peak = 0; for (const v of w.samples) peak = Math.max(peak, Math.abs(v));
+check('16-bit with level raised: peak is -1 dBFS', w.bits === 16 && Math.abs(20 * Math.log10(peak) + 1) < 0.05, (20 * Math.log10(peak)).toFixed(2));
+r = await eject('whole', 'mp3');
+check('MP3 export is an MP3 file', r.name.endsWith('.mp3') && r.bytes.length > 20000 && r.bytes[0] === 0xff && (r.bytes[1] & 0xe0) === 0xe0,
+  `${r.bytes.length} bytes`);
 
 console.log('Several tapes');
 await page.selectOption('#ctype', '90');

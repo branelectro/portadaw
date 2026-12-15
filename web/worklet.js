@@ -6,6 +6,7 @@ class PortadawProcessor extends AudioWorkletProcessor {
     const { module, cassette } = options.processorOptions;
     this.e = createEngine(module, sampleRate, cassette || 60);
     this.lastSend = 0; this.lastState = '';
+    this.cap = { blocks: [], frames: 0, prev: 0, cur: null, fill: 0 };      // last playback pass, LINE OUT
     this.tone = false; this.phase = 0; this.micOn = false; this.count = 0;
     this.port.onmessage = ({ data: m }) => {
       if (m.set) this.e.set(m.set[0], m.set[1]);
@@ -16,9 +17,32 @@ class PortadawProcessor extends AudioWorkletProcessor {
       else if (m.tapeNew !== undefined) this.e.raw.pd_tape_new(m.tapeNew);
       else if (m.tapeLoadChunk) this.loadChunk(m.tapeLoadChunk);
       else if (m.tapeRestore) { const r = m.tapeRestore; this.e.raw.pd_tape_restore(r.position, r.zero, r.protect ? 1 : 0, r.used); }
+      else if (m.getControls) this.port.postMessage({ controls: Array.from({ length: 49 }, (_, i) => this.e.get(i)) });
+      else if (m.captureGet) this.sendCapture();
       else if (m.flushNow) { this.flush(true); this.port.postMessage({ flushed: true }); }
     };
     this.e.patch(IN.ML1, 1, VOLTS.MIC);
+  }
+  // The mixdown deck: LINE OUT while the tape plays (not paused). A new pass
+  // starts each time PLAY is pressed from another transport state; capped at 15 min.
+  captureBlock(n) {
+    const st = this.e.status(), c = this.cap;
+    const playing = st[0] === 1;
+    if (playing && c.prev !== 1) { c.blocks = []; c.frames = 0; c.fill = 0; c.cur = null; }
+    c.prev = st[0];
+    if (!playing || st[1] || c.frames >= 15 * 60 * sampleRate) return;
+    const l = this.e.output(OUT.LINE_L, n), r = this.e.output(OUT.LINE_R, n);
+    for (let i = 0; i < n; i++) {
+      if (!c.cur || c.fill === c.cur.length) { c.cur = new Float32Array(2 * sampleRate); c.blocks.push(c.cur); c.fill = 0; }
+      c.cur[c.fill++] = l[i]; c.cur[c.fill++] = r[i];
+    }
+    c.frames += n;
+  }
+  sendCapture() {
+    const c = this.cap, buf = new Float32Array(2 * c.frames);
+    let at = 0;
+    for (const b of c.blocks) { const m = Math.min(b.length, buf.length - at); buf.set(b.subarray(0, m), at); at += m; }
+    this.port.postMessage({ capture: { rate: sampleRate, frames: c.frames, buf: buf.buffer } }, [buf.buffer]);
   }
   loadChunk({ t, c, buf }) {
     const x = this.e.raw, ptr = x.pd_tape_chunk_for_load(t, c);
@@ -63,12 +87,13 @@ class PortadawProcessor extends AudioWorkletProcessor {
     }
     this.phase += n;
     this.e.process(n);
+    this.captureBlock(n);
     out[0].set(this.e.output(OUT.PHONES_L, n));
     if (out[1]) out[1].set(this.e.output(OUT.PHONES_R, n));
     if ((this.count += n) >= sampleRate / 20) {
       this.count = 0;
       const st = Array.from(this.e.status());
-      this.port.postMessage({ status: st });
+      this.port.postMessage({ status: st, cap: this.cap.frames / sampleRate });
       const recording = st[0] === 2 || st[10] || st[11] || st[12] || st[13];
       if (!recording) this.flush(true, false);
       else if ((this.lastSend += 1) >= 40) { this.lastSend = 0; this.flush(false); }

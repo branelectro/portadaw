@@ -24,6 +24,12 @@ float g_status[16];
 double g_state[6];
 } // namespace
 
+#ifndef __EMSCRIPTEN__
+// For the native parity test only.
+ps::Tape& pd_tape_ref() { return g_tape; }
+ps::Controls& pd_ctl_ref() { return g_ctl; }
+#endif
+
 // Starts (or restarts) the machine with a blank C-46, C-60 or C-90.
 API int pd_init(int sampleRate, int cassette) {
     g_engine.reset();

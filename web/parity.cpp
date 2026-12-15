@@ -3,10 +3,12 @@
 #include <cmath>
 #include <cstdio>
 #include "../src/engine.h"
+#include "../src/export.h"
 extern "C" {
 int pd_init(int, double); float* pd_in(int); const float* pd_out(int);
 void pd_set(int, float); void pd_send(int); void pd_patch(int, int, float); void pd_process(int);
 }
+ps::Tape& pd_tape_ref(); ps::Controls& pd_ctl_ref();
 using namespace ps;
 static long phase = 0;
 static double run(double seconds, bool tone, int outJack) {
@@ -39,5 +41,12 @@ int main() {
     pd_set(chCtl(0, REC_FN), REC_SAFE); pd_set(chCtl(0, INPUT_SEL), INPUT_TAPE);
     pd_send(CMD_PLAY);
     std::printf("tape    phones L  %.3f dBV\n", run(1.5, false, OUT_PHONES_L));
+    pd_send(CMD_STOP); run(0.1, false, OUT_PHONES_L);
+    const StereoMix mix = renderMixdown(pd_ctl_ref(), pd_tape_ref(), 48000);
+    double acc[2] = {0, 0};
+    for (size_t i = 0; i < mix.data.size(); ++i) acc[i & 1] += double(mix.data[i]) * mix.data[i];
+    const double n = mix.data.size() / 2.0;
+    std::printf("export  frames %zu  L %.3f dBFS  R %.3f dBFS\n", mix.data.size() / 2,
+                10 * std::log10(acc[0] / n), 10 * std::log10(acc[1] / n));
     return 0;
 }
