@@ -231,6 +231,9 @@ update the handoff with the landing page, can you also make a rule in the projec
   owned by `runner`. DNS is hosted at Porkbun (the Search Console TXT record goes
   there). Before this, the latest release had fallen behind at v1.0.9, so tag a
   release whenever `src/`, `packaging/`, `Makefile` or `VERSION` change.
+* **Rebuilding the manuals:** run `TZ=UTC python3 docs/manual/make_manual.py` (and with
+  `--browser`, then copy that PDF to `web/manual.pdf`). ReportLab stamps the local
+  timezone into the PDF dates, which hints at the owner's location; UTC does not.
 
 ## 4. Scope
 
