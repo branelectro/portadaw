@@ -292,12 +292,12 @@ update the handoff with the landing page, can you also make a rule in the projec
   **Security status (Dec 2026):** the owner said the security items are confirmed. Claude
   cannot see account settings, so 2FA, WHOIS privacy and auto-renew rest on the owner's
   word (the public registry record does show no registrant data). Checked from outside
-  and still NOT in place at that time: no CAA record (`dig +short CAA portadaw.app` was
-  empty) and Dependabot security updates disabled. Both are optional hardening, not
-  holes; re-check before assuming they were added. **Done and verified:** a branch
-  ruleset "protect main" (active, default branch, blocks deletion and force pushes,
+  and verified (Dec 2026): a branch ruleset "protect main" (active, default branch, blocks deletion and force pushes,
   no bypass list, no pull-request requirement so normal pushes work); check with
-  `gh api repos/branelectro/portadaw/rulesets`.
+  `gh api repos/branelectro/portadaw/rulesets`. Also in place: a CAA record
+  `0 issue "letsencrypt.org"` at Porkbun (`dig +short CAA portadaw.app`; the HTTPS
+  certificate is Let's Encrypt and valid to 2027-03-15, so if it ever fails to renew
+  look at this record first), and Dependabot alerts and security updates enabled.
 
 ## 4. Scope
 
