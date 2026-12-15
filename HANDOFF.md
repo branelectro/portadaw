@@ -3,9 +3,10 @@
 Read this first. It is written so that a model (or person) with no memory of the
 original chat can continue the work. Last updated 2026-12-14.
 
-Project folder: `<project folder> (2)`
-**Ignore** the sibling folder `<project folder>`; the owner
-said so explicitly. (Coding sessions may start inside it, so use absolute paths.)
+Project folder: `<project folder>`
+The project was first built in `Portastudio DAW (2)`, and the owner's messages
+below use that name. It has since moved here, so their instruction to ignore
+`Portastudio DAW` no longer applies.
 
 ---
 
@@ -27,6 +28,10 @@ I think it looks phenomenal. Can you create a document of some sort in the proje
 
 ~~~~text
 yes, set up git
+~~~~
+
+~~~~text
+yes, update the paths and commit
 ~~~~
 
 ---
@@ -101,7 +106,7 @@ Change any of them if the owner asks.
 
 ## 6. Build, run, test
 
-    cd "<project folder> (2)"
+    cd "<project folder>"
     ./build/portastudio414     # run the existing build
     make install               # add to the app menu (not done yet, as of writing)
     ./build.sh                 # rebuild (needs the dev packages)
