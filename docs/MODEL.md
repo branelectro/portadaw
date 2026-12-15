@@ -27,9 +27,9 @@ at the extremes. The app follows the schematic. `make test` prints the curves.
 ## Modelled to the published figures (not component by component)
 | Behaviour | Target (manual) | Model (`make test`) |
 |---|---|---|
-| Response, dbx off | +/-3 dB 40 Hz-10 kHz | +1.9 at 63 Hz, -1.2 at 10 kHz, -2.9 at 14 kHz |
-| THD at reference level | 2 % max | 0.9 % off, 1.2 % with dbx |
-| Blank tape noise, dbx off | 45 dB S/N or better | 48 dB |
+| Response, BDX off | +/-3 dB 40 Hz-10 kHz | +1.9 at 63 Hz, -1.2 at 10 kHz, -2.9 at 14 kHz |
+| THD at reference level | 2 % max | 0.9 % off, 1.2 % with BDX |
+| Blank tape noise, BDX off | 45 dB S/N or better | 48 dB |
 | Wow and flutter | 0.2 % WRMS max | speed variation set below this; not measured with a WRMS weighting |
 | Pitch control | +/-10 % | +/-10 % |
 | Fast wind | 115 s for C-60 | the same |
@@ -39,7 +39,7 @@ crosstalk, modulation noise, small dropouts and level drift, erase-head gap at
 punch-out, mechanical counter from reel geometry, zero-return overshoot.
 
 ## Where it is an approximation
-* **dbx:** Type II behaviour (2:1 / 1:2, RMS sensing, emphasis). The inside of
+* **BDX:** Type II behaviour (2:1 / 1:2, RMS sensing, emphasis). The inside of
   the AN7367 chip is not documented in the schematic, so the time constants and
   emphasis corners are estimates.
 * **Tape:** there is no physical hysteresis or bias simulation; the saturation

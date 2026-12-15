@@ -68,7 +68,7 @@ early or late, adjust **Setup > Overdub timing**.
 ## How close is it?
 
 See [docs/MODEL.md](docs/MODEL.md). In short: the mixer, EQ, preamp gain, pan,
-routing and levels follow the factory schematics. The tape, dbx and transport
+routing and levels follow the factory schematics. The tape, BDX and transport
 are modelled to meet the service manual's figures. None of it has been compared
 with a physical 414.
 

@@ -66,6 +66,10 @@ I think I like how the text in the manual looked better before, can you change t
 can we include instructions on how to install the app in the beginning of the manual
 ~~~~
 
+~~~~text
+I think I'm fine with the current branding, it is different enough and since it will be free  I'm not too worried about it being taken down. Even so, we can change it then if that happens. go ahead and change DBX to BDX. I will set up a github repo and I will send you the info when I have it
+~~~~
+
 ---
 
 ## 3. Where things stand
@@ -277,6 +281,15 @@ service manual is scanned images, so render pages to read them, for example
 | 27 / 28 | channels 1-2 / 3-4: preamp, EQ, pan, sends |
 | 29-32, 35-36 | bottom PCB: record/playback amps, dbx, bias, transport |
 | 33 | XLR and guitar input board |
+
+## 10b. Public release notes
+
+The owner will publish on GitHub (free, so a take-down risk is accepted; rename
+if it happens). On-screen and manual text now says "BDX" where the original says
+"dbx" (code names such as `DBX_SW` and the saved setting key `dbx` are unchanged
+on purpose). Git author in this repo is the owner's real name and email; before
+publishing, rewrite history or publish a clean copy. Do not publish
+`docs/reference/` (TASCAM manuals) or the stray `.avif` photo in the repo root.
 
 ## 11. Keeping this file useful
 

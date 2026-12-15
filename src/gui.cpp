@@ -931,7 +931,7 @@ void drawStaticPanel(cairo_t* cr) {
     text(cr, 937, 737, "EFFECT 2/", 9, 1); text(cr, 937, 749, "TAPE CUE", 9, 1);
     text(cr, 983, 650, "MONITOR", 9);
     line(cr, 978, 647, 983, 647, 0xc8d4dd); line(cr, 983, 660, 983, 740, 0xc8d4dd); line(cr, 978, 740, 983, 740, 0xc8d4dd);
-    text(cr, 1140, 554, "DBX", 9);
+    text(cr, 1140, 554, "BDX", 9);
     text(cr, 1142, 574, "SYNC", 9); text(cr, 1142, 595, "ON", 9); text(cr, 1142, 616, "OFF", 9);
     text(cr, 1143, 692, "ON", 9); text(cr, 1143, 715, "OFF", 9);
     text(cr, 1112, 737, "ZERO", 9); text(cr, 1112, 749, "RETURN", 9);
@@ -947,7 +947,7 @@ void drawStaticPanel(cairo_t* cr) {
     text(cr, 1330, 687, "−", 14, 0.5); text(cr, 1450, 687, "+", 14, 0.5);
     rgb(cr, 0xe8eef3);
     wordmark::draw(cr, 1500, 800, wordmark::modelRuns(app->opt.noVersion ? "" : PORTADAW_VERSION, 14), false);
-    text(cr, 1030, 1122, "dbx  NOISE REDUCTION SYSTEM/HIGH SPEED RECORDING", 9.5);
+    text(cr, 1030, 1122, "BDX  NOISE REDUCTION SYSTEM/HIGH SPEED RECORDING", 9.5);
     const char* keys[] = {"RECORD", "PLAY", "REW", "F FWD", "STOP", "PAUSE", "EJECT"};
     const double kx[] = {1056, 1125, 1194, 1263, 1332, 1401, 1482};
     for (int i = 0; i < 7; ++i) text(cr, kx[i], 1206, keys[i], 9, 0.5);
@@ -1106,7 +1106,7 @@ std::string describe(const Widget& w) {
         case MON_EFF1: return "Monitor EFFECT 1 send";
         case MON_EFF2: return "Monitor EFFECT 2 send / TAPE CUE";
         case E2_SELECT: return v > 0.5 ? "EFFECT 2 knobs are TAPE CUE" : "EFFECT 2 knobs are effect sends";
-        case DBX_SW: return int(v) == DBX_SYNC ? "dbx: SYNC (off on track 4)" : int(v) == DBX_ON ? "dbx: ON" : "dbx: OFF";
+        case DBX_SW: return int(v) == DBX_SYNC ? "BDX: SYNC (off on track 4)" : int(v) == DBX_ON ? "BDX: ON" : "BDX: OFF";
         case ZERO_RETURN: return v > 0.5 ? "Zero return: ON" : "Zero return: OFF";
         case PITCH: std::snprintf(s, sizeof s, "Pitch control: %+.1f %%", (v - 0.5) * 20); break;
         case MASTER: std::snprintf(s, sizeof s, "MASTER: %.1f", v * 10); break;

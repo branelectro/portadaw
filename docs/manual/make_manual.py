@@ -385,9 +385,9 @@ def draw_flow(c, w, h):
     B(144, 108, 68, 24, "EFFECT 2 SEND /\nTAPE CUE OUT")
     A((224, 120), (212, 120))
     B(128, 40, 70, 30, "RECORD\nFUNCTION", RED)
-    B(212, 44, 52, 22, "dbx\nencode")
+    B(212, 44, 52, 22, "BDX\nencode")
     B(278, 36, 60, 38, "4-TRACK\nCASSETTE", INK)
-    B(352, 44, 52, 22, "dbx\ndecode")
+    B(352, 44, 52, 22, "BDX\ndecode")
     A((198, 55), (212, 55)); A((264, 55), (278, 55)); A((338, 55), (352, 55))
     A((278, 219), (278, 148), (116, 148), (116, 62), (128, 62))
     A((420, 162), (420, 16), (150, 16), (150, 40))
@@ -472,7 +472,7 @@ class TrackSheet(Flowable):
         c.setStrokeColor(INK)
         c.setFillColor(INK)
         y = h - 14
-        for label in ("SONG", "ARTIST", "TAPE LABEL", "DATE", "PITCH", "dbx"):
+        for label in ("SONG", "ARTIST", "TAPE LABEL", "DATE", "PITCH", "BDX"):
             c.setFont(CONDB, 8.5)
             c.drawString(0, y, label)
             c.setLineWidth(0.5)
@@ -857,7 +857,7 @@ def story():
           item(29, "MONITOR switches", "L-R, EFFECT 1, EFFECT 2 / TAPE CUE."),
           item(30, "MONITOR level", "Volume of PHONES and MON OUT. It does not affect recording or LINE OUT.")]
     s += [sub("Tape section"), Figure((1108, 505, 1530, 760), "Noise reduction, counter and pitch"),
-          item(31, "DBX", "<b>ON</b>: noise reduction on all tracks, the normal setting. <b>SYNC</b>: on for tracks 1–3, "
+          item(31, "BDX", "<b>ON</b>: noise reduction on all tracks, the normal setting. <b>SYNC</b>: on for tracks 1–3, "
                "off for track 4. <b>OFF</b>: none."),
           item(32, "ZERO RETURN", "With it ON, REW stops at counter 000. Its light blinks on the way and glows on arrival. "
                "A little overshoot is normal."),
@@ -1034,22 +1034,22 @@ def story():
     s += [NOTE("Sync has not been tried with any converter. Test it before a session depends on it.")]
     s += [sub("Recording the sync tone")]
     s += step_list("Patch the converter’s tape output to <b>SUB IN R</b>, and <b>SYNC OUT</b> to its tape input.",
-                   "Set DBX to <b>SYNC</b>, which leaves track 4 without noise reduction.",
+                   "Set BDX to <b>SYNC</b>, which leaves track 4 without noise reduction.",
                    "Set RECORD FUNCTION 4 to <b>R</b>. Keep channels panned to the right out of the mix.",
                    "Adjust MASTER so meter 4 reads between -10 and 0.",
                    "Start the converter’s tone and record it from before the song begins to after it ends.")
-    s += [P("For playback leave DBX at SYNC and switch 4 at SAFE; keep track 4 out of the audible mix. If the converter "
+    s += [P("For playback leave BDX at SYNC and switch 4 at SAFE; keep track 4 out of the audible mix. If the converter "
             "loses its place, record the tone again at a slightly different level.")]
 
-    # ---- 11 dbx
-    s += chapter("How dbx Noise Reduction Works", newpage=False)
-    s += [P("Tape hisses, and it distorts when pushed. dbx (Type II) fits a wide performance into that narrow space. "
+    # ---- 11 BDX
+    s += chapter("How BDX Noise Reduction Works", newpage=False)
+    s += [P("Tape hisses, and it distorts when pushed. BDX (Type II) fits a wide performance into that narrow space. "
             "While recording it <i>compresses</i> the signal 2:1, lifting quiet sounds above the hiss and easing loud "
             "ones down. On playback it <i>expands</i> 1:2, putting everything back and pushing the hiss far down.")]
     s += [Draw(48, draw_dbx)]
     s += [P("Treble is boosted before recording and trimmed back afterwards, and the level sensing follows the average "
             "power of the signal.")]
-    s += [P("A tape must be played with the setting it was recorded with. Encoded tape played with dbx OFF sounds "
+    s += [P("A tape must be played with the setting it was recorded with. Encoded tape played with BDX OFF sounds "
             "squashed and bright; plain tape played with it ON sounds thin and pumping. Some people like that.")]
     s += [P("Deep rumble, from traffic or a bumped stand, can upset the process during quiet passages. A high-pass "
             "filter at the microphone or interface helps.")]
@@ -1083,13 +1083,13 @@ def story():
         ["Howl while bouncing", "The recording track is feeding itself, or EQ HIGH is boosted too far."],
         ["Howl with a microphone", "Use headphones; turn the speakers down."],
         ["Pitch is wrong", "PITCH CONTROL to centre. It must match its setting at recording."],
-        ["Dull or pumping playback", "DBX must match the setting used to record."],
+        ["Dull or pumping playback", "BDX must match the setting used to record."],
         ["Noisy recording", "Lower unused faders; turn up the source and use less gain later."],
         ["Distortion", "Lower TRIM first, then the fader. Keep peaks at +6 or less."],
         ["Keys do nothing", "POWER is off."],
         ["“Last playback pass” is greyed out", "Play the tape from stop, then press STOP and EJECT."],
         ["Effect return missing from the export", "Use <i>Last playback pass</i>; the whole-tape export has no live returns."],
-        ["Sync will not lock", "Record the tone again with meter 4 between -10 and 0, DBX at SYNC."],
+        ["Sync will not lock", "Record the tone again with meter 4 between -10 and 0, BDX at SYNC."],
         ["A rebuilt program looks unchanged", "Quit the running copy and start it again."],
         ["The build stops with an error", "Install the tools for your system (see Installing), run make clean, then build again."],
         ["Not in the applications menu", "Run ./build.sh --install, then log out and in."],
@@ -1102,9 +1102,9 @@ def story():
     s += [sub("Recorder")]
     s += [grid([["ITEM", "FIGURE"], ["Tape", "Type II, C-46 / C-60 / C-90"], ["Tracks", "4, one direction"],
                 ["Speed", "9.5 cm/s"], ["Pitch control", "±10%"], ["Fast wind", "115 s for C-60"],
-                ["Noise reduction", "dbx Type II, modelled"],
-                ["Response, dbx off", "+1.9 dB at 63 Hz, -1.2 dB at 10 kHz, -2.9 dB at 14 kHz"],
-                ["Distortion at 0", "0.9% (dbx off), 1.2% (on)"],
+                ["Noise reduction", "BDX Type II, modelled"],
+                ["Response, BDX off", "+1.9 dB at 63 Hz, -1.2 dB at 10 kHz, -2.9 dB at 14 kHz"],
+                ["Distortion at 0", "0.9% (BDX off), 1.2% (on)"],
                 ["Blank tape noise", "-48 dB (off), -104 dB (on), re 0"],
                 ["Wow and flutter", "Modelled within 0.2%; not weighted-measured"],
                 ["Erasure", "65 dB"]], [82, 130])]
