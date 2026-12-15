@@ -293,9 +293,11 @@ update the handoff with the landing page, can you also make a rule in the projec
   cannot see account settings, so 2FA, WHOIS privacy and auto-renew rest on the owner's
   word (the public registry record does show no registrant data). Checked from outside
   and still NOT in place at that time: no CAA record (`dig +short CAA portadaw.app` was
-  empty), no ruleset or protection on `main` (`gh api repos/branelectro/portadaw/rulesets`
-  returned none), and Dependabot security updates disabled. All three are optional
-  hardening, not holes; re-check with those commands before assuming they were added.
+  empty) and Dependabot security updates disabled. Both are optional hardening, not
+  holes; re-check before assuming they were added. **Done and verified:** a branch
+  ruleset "protect main" (active, default branch, blocks deletion and force pushes,
+  no bypass list, no pull-request requirement so normal pushes work); check with
+  `gh api repos/branelectro/portadaw/rulesets`.
 
 ## 4. Scope
 
