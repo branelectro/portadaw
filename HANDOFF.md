@@ -290,7 +290,7 @@ service manual is scanned images, so render pages to read them, for example
 
 The owner will publish on GitHub (free, so a take-down risk is accepted; rename
 if it happens). They are creating the repo and will send its address. **Nothing
-has been published, no remote exists, and no license file exists yet.**
+has been published and no remote exists.**
 
 Done so far: history rewritten so every commit uses `branai@localhost`; the
 reference photo and personal details (home path, audio interface name) were
@@ -298,8 +298,8 @@ removed from all history (photo is local-only, git-ignored); the manual has an
 install chapter; version is automatic (`./version.sh`, currently 1.0.7).
 
 Agreed plan, not started (do in this order, and ask before publishing anything):
-1. License: the assistant suggested GPL-3.0; the owner has not chosen. Ask, then
-   add `LICENSE` and mention it in README.
+1. License: owner chose GPL-3.0 (done: `LICENSE`, README section). Source files
+   have no per-file headers; optional.
 2. Once the repo address arrives: add the remote only when told, and push only
    when told.
 3. One-line installer: `install.sh` attached to each GitHub release, run as

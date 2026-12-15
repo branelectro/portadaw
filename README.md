@@ -82,3 +82,12 @@ commits that changed the app, so it rises by itself with each update.
 
     make test      # engine against the manual's figures
     make uitest    # clicks through the panel off screen
+
+## License
+
+Copyright (C) 2026 BRANELECTRO. This program is free software: you can
+redistribute it and modify it under the terms of the GNU General Public License
+version 3 (see `LICENSE`). It comes with no warranty. It is an independent
+project, not made or endorsed by the makers of the unit it models; all product
+names belong to their owners.
+
