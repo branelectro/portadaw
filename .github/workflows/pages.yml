@@ -1,0 +1,49 @@
+# Builds the browser version and publishes it to GitHub Pages.
+# Runs on every push to main that touches the engine or the web/ folder.
+name: Browser version
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'web/**', 'VERSION', 'version.sh', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # version.sh counts commits
+      - name: Build the engine to WebAssembly
+        run: sh web/build.sh
+      - name: Check the measurement code
+        run: node web/test_loopback.mjs
+      - name: Collect the files the page needs
+        run: |
+          mkdir -p site/vendor
+          cp web/index.html web/app.js web/panel.js web/wordmarks.js web/engine-host.js web/worklet.js \
+             web/loopback.js web/tape-store.js web/tape-session.js web/render.js web/export.js \
+             web/export-worker.js web/mp3-worker.js web/wav.js web/version.js web/portadaw.wasm site/
+          cp web/vendor/lame.min.js web/vendor/LAMEJS-LICENSE web/vendor/README.md site/vendor/
+          cp LICENSE site/ 2>/dev/null || true
+          touch site/.nojekyll
+          ls -lR site | head -40
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
