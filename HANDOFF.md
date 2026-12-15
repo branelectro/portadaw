@@ -34,10 +34,22 @@ yes, set up git
 yes, update the paths and commit
 ~~~~
 
+~~~~text
+when I run the app, it doesn't seem like record functions properly. I assume it's supposed to be like press record, then it goes into standby, then press play and it starts recording, however when I press record it goes into standby and when i press play it just starts playing and record becomes disengaged. check and make sure it's functioning properly. Also, how do I record-enable tracks? I can't figure it out
+~~~~
+
+~~~~text
+yes, add the "No track armed" message and then launch the app
+~~~~
+
 ---
 
 ## 3. Where things stand
 
+* The owner reported that recording did not work: every RECORD FUNCTION switch
+  was on SAFE, so RECORD + PLAY only played (correct per the manual). A
+  "No track armed" note was added at their request. A real take on their
+  interface is still unconfirmed.
 * The app is built and runs. After the first delivery the owner ran it and said
   it "looks phenomenal".
 * **Not yet confirmed by anyone:** how it sounds, preamp feel, overdub timing on

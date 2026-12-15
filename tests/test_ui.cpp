@@ -89,8 +89,19 @@ gboolean run(gpointer) {
     clickW(SWITCH_V, ZERO_RETURN);
     expect(app->ctl.get(ZERO_RETURN) == 1, "zero return switches on");
     clickW(SWITCH_V, ZERO_RETURN);
+    // With every switch on SAFE, RECORD + PLAY only plays, and says why.
+    app->ctl.set(chCtl(0, REC_FN), REC_SAFE);
+    for (int k : {K_RECORD, K_PLAY}) { clickW(KEY, k); }
+    pump(300);
+    expect(st.transport == T_PLAY && app->noTrackNote > 0, "RECORD with no track armed shows the note");
+    clickW(SWITCH_V, chCtl(0, REC_FN), 0, -24);
+    pump(100);
+    expect(app->noTrackNote == 0, "arming a track clears the note");
+    clickW(KEY, K_STOP);
+    pump(900);
     for (int k : {K_RECORD, K_PLAY}) { clickW(KEY, k); }
     pump(1500);
+    expect(app->noTrackNote == 0, "no note when a track is armed");
     expect(st.transport == T_RECORD, "RECORD then PLAY starts recording");
     expect(st.recording[0] && !st.recording[1], "only the armed track records");
     expect(app->tape->used > kTapeRate, "tape is being written");

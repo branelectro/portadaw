@@ -48,6 +48,7 @@ struct App {
     int hover = -1, drag = -1;
     double dragY = 0, dragValue = 0, mouseX = 0, mouseY = 0;
     bool recLatch = false;
+    double noTrackNote = 0;                  // seconds left to show "No track armed"
     int pressedKey = -1;
     double reelA = 0, reelB = 0;
     gint64 lastTick = 0;
@@ -1180,6 +1181,14 @@ gboolean onDraw(GtkWidget* area, cairo_t* cr, gpointer) {
     if (!app->audio.running() && app->opt.screenshot.empty())
         text(cr, 1100, 395, "NO AUDIO SERVER", 12, 0, 0xff8070);
 
+    if (app->noTrackNote > 0)
+        for (const Widget& w : app->widgets)
+            if (w.kind == KEY && w.id == K_RECORD) {
+                const double bx = w.x - w.w / 2, by = w.y - w.h / 2 - 66;
+                box(cr, bx, by, 470, 36, 6, 0x10151b, 0.94);
+                text(cr, bx + 235, by + 24, "No track armed: set a RECORD FUNCTION switch", 16, 0.5, 0xffc43d);
+            }
+
     const int tip = app->drag >= 0 ? app->drag : app->hover;
     if (tip >= 0 && tip < int(app->widgets.size())) {
         const Widget& w = app->widgets[tip];
@@ -1229,16 +1238,22 @@ void setContinuous(const Widget& w, double v) {
 
 void tapeMenu(const GdkEvent* ev);
 
+// The hardware stays silent when RECORD finds every switch on SAFE; say so.
+void noteIfUnarmed() {
+    if (!app->engine->armed()) app->noTrackNote = 4.0;
+}
+
 void transportKey(int key) {
     const Status& st = app->engine->status;
     const bool powered = app->ctl.get(POWER) > 0.5f;
     if (!powered && key != K_EJECT) return;
     switch (key) {
         case K_RECORD:
-            if (st.transport == T_PLAY) app->engine->send(CMD_PUNCH);
+            if (st.transport == T_PLAY) { noteIfUnarmed(); app->engine->send(CMD_PUNCH); }
             else if (st.transport != T_RECORD) app->recLatch = !app->recLatch;
             break;
         case K_PLAY:
+            if (app->recLatch) noteIfUnarmed();
             app->engine->send(app->recLatch ? CMD_RECORD_PLAY : CMD_PLAY);
             app->recLatch = false;
             break;
@@ -1286,7 +1301,10 @@ gboolean onPress(GtkWidget*, GdkEventButton* ev, gpointer) {
         if (w.id == B_COUNTER) { app->pressedKey = 100; app->engine->send(CMD_COUNTER_RESET); }
         else if (w.id == B_PATCHBAY) patchBayDialog();
         else if (w.id == B_DOOR) tapeMenu(reinterpret_cast<GdkEvent*>(ev));
-        else app->engine->send(CMD_PUNCH_TOGGLE);
+        else {
+            if (app->engine->status.transport == T_PLAY) noteIfUnarmed();
+            app->engine->send(CMD_PUNCH_TOGGLE);
+        }
     }
     gtk_widget_queue_draw(app->area);
     return TRUE;
@@ -1348,14 +1366,17 @@ gboolean onKey(GtkWidget*, GdkEventKey* ev, gpointer) {
     switch (gdk_keyval_to_lower(ev->keyval)) {
         case GDK_KEY_space: transportKey(st.transport == T_STOP ? K_PLAY : K_STOP); break;
         case GDK_KEY_r:
-            if (st.transport == T_PLAY) app->engine->send(CMD_PUNCH);
+            if (st.transport == T_PLAY) { noteIfUnarmed(); app->engine->send(CMD_PUNCH); }
             else if (st.transport == T_STOP) { app->recLatch = true; transportKey(K_PLAY); }
             break;
         case GDK_KEY_p: transportKey(K_PAUSE); break;
         case GDK_KEY_s: transportKey(K_STOP); break;
         case GDK_KEY_Left: transportKey(K_REW); break;
         case GDK_KEY_Right: transportKey(K_FFWD); break;
-        case GDK_KEY_f: app->engine->send(CMD_PUNCH_TOGGLE); break;
+        case GDK_KEY_f:
+            if (st.transport == T_PLAY) noteIfUnarmed();
+            app->engine->send(CMD_PUNCH_TOGGLE);
+            break;
         case GDK_KEY_e: ejectDialog(); break;
         case GDK_KEY_0: app->engine->send(CMD_COUNTER_RESET); break;
         default: return FALSE;
@@ -1369,6 +1390,7 @@ gboolean onTick(gpointer) {
     const double dt = app->lastTick ? std::min((now - app->lastTick) * 1e-6, 0.1) : 0.03;
     app->lastTick = now;
     app->blink += dt;
+    app->noTrackNote = app->engine->armed() ? 0 : std::max(0.0, app->noTrackNote - dt);
     const Status& st = app->engine->status;
     const double pos = st.position;
     const double v = st.speed * 0.095;

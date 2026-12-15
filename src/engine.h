@@ -88,6 +88,7 @@ struct Capture {
 
 class Engine {
 public:
+    bool armed() const;                      // any RECORD FUNCTION switch off SAFE
     Controls& ctl;
     Status status;
     std::atomic<float> inputGain[NUM_IN];   // volts per digital full scale
@@ -111,7 +112,6 @@ private:
     void stopRecording(int t);
     void stopAllRecording();
     bool anyRecording() const { return rec_[0] || rec_[1] || rec_[2] || rec_[3]; }
-    bool armed() const;
     void writeTape(const double value[4]);
     double latencyTape() const;
     void startCapture();

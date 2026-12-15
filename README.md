@@ -42,6 +42,8 @@ input next to the Portastudio's output. Use headphones when recording with a mic
 * **Record a mix:** RECORD FUNCTION = L (tracks 1, 3) or R (tracks 2, 4) and PAN
   the channels to that side. MASTER then sets the record level.
 * **Four at once:** set all four switches to their track numbers.
+* **Nothing armed:** with every RECORD FUNCTION switch on SAFE, RECORD + PLAY
+  only plays, and the panel shows "No track armed".
 * **Hear tape while overdubbing:** EFFECT 2 / TAPE CUE switch to TAPE CUE, press
   the lowest MONITOR button, turn up the channels' EFFECT 2/TAPE CUE knobs.
 * **Punch in:** during PLAY, press RECORD (or the F key, the footswitch). STOP or
