@@ -5,7 +5,7 @@ name: Browser version
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'web/**', 'VERSION', 'version.sh', '.github/workflows/pages.yml']
+    paths: ['src/**', 'web/**', 'docs/PORTADAW 414 MKII Browser Manual.pdf', 'VERSION', 'version.sh', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -36,7 +36,7 @@ jobs:
           mkdir -p site/vendor
           cp web/index.html web/app.js web/panel.js web/wordmarks.js web/engine-host.js web/worklet.js \
              web/loopback.js web/tape-store.js web/tape-session.js web/render.js web/export.js \
-             web/export-worker.js web/mp3-worker.js web/wav.js web/version.js web/portadaw.wasm site/
+             web/export-worker.js web/mp3-worker.js web/wav.js web/version.js web/portadaw.wasm web/manual.pdf site/
           cp web/vendor/lame.min.js web/vendor/LAMEJS-LICENSE web/vendor/README.md site/vendor/
           cp LICENSE site/ 2>/dev/null || true
           touch site/.nojekyll

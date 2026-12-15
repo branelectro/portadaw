@@ -67,6 +67,7 @@ echo "== pack"
 NAME="portadaw414-$VERSION-linux-x86_64"
 rm -f AppDir/AppRun; install -m755 "$ROOT/packaging/linux/AppRun" AppDir/AppRun   # runs the GTK setup hooks
 echo "$VERSION" > AppDir/VERSION
+install -D -m644 "$ROOT/docs/PORTADAW 414 MKII Operation Manual.pdf" "AppDir/usr/share/doc/portadaw414/PORTADAW 414 MKII Operation Manual.pdf"   # Setup > Operation manual opens it
 rm -rf "$NAME"; mv AppDir "$NAME"
 tar -C . -czf "$OUT/$NAME.tar.gz" "$NAME"
 (cd "$OUT" && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256")

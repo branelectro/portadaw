@@ -305,7 +305,8 @@ make all LDFLAGS=-L$T/libs      # same LDFLAGS for "make test" and "make uitest"
 | `tests/test_ui.cpp` | includes `gui.cpp` and sends synthetic events |
 | `docs/MODEL.md` | what is exact and what is approximated |
 | `docs/PORTADAW 414 MKII Operation Manual.pdf` | retro-styled user manual (unofficial, original text) |
-| `docs/manual/make_manual.py` | builds that PDF; update it when behaviour changes, then rerun |
+| `docs/PORTADAW 414 MKII Browser Manual.pdf` | the same manual for the browser version (own install/setup/tapes/export/care/troubleshooting/specs text) |
+| `docs/manual/make_manual.py` | builds both PDFs: `python3 docs/manual/make_manual.py` (Linux) and `... --browser`; update it when behaviour changes, then rerun both. Needs the Linux build for the panel pictures. The Linux PDF must rebuild with identical text (`pdftotext`) when only browser wording changes |
 | `docs/reference/` | copies of the owner's and service manuals |
 | `README.md` | user guide |
 
@@ -580,6 +581,16 @@ Findings / next steps for the port:
     PHONES. `hearHint()` in app.js now toasts which of these is missing while a track has signal
     but is inaudible; the quick guide has a HEARING A RECORDING paragraph; `test_browser.mjs`
     listens at the PHONES output with an AnalyserNode (silent at MONITOR 0, -22 dBFS when raised).
+    MANUALS (2026-12-15, owner asked for each version to carry its own): the browser edition is
+    `docs/PORTADAW 414 MKII Browser Manual.pdf`, built by `make_manual.py --browser` (the
+    `BROWSER` flag swaps the Linux-only text: install, patching, tape files, export folder, care,
+    troubleshooting rows, specs). The page header has a Manual link to `manual.pdf` (copied from
+    docs by `web/build.sh`, git-ignored, published by the Pages workflow, which also redeploys when
+    the PDF changes). The Linux app got Setup > Operation manual (`openManual()` in gui.cpp finds
+    the PDF under `$APPDIR/usr/share/doc/portadaw414` in the bundle, or `docs/` when run from the
+    folder); `build-bundle.sh` puts the PDF in the bundle. Not released: the Linux changes ship with
+    the next tag. The browser manual says what is not there yet: no tape file import/export, no
+    FLAC, and no tape copy ("safety copy" advice differs).
     Hardware testing notes: Playwright adds `--mute-audio` in headless mode, so real output needs
     `ignoreDefaultArgs: ['--mute-audio']`; grant the microphone permission and use
     `--use-fake-ui-for-media-stream` without the fake device flag to reach the real interface.

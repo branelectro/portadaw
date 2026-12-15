@@ -10,4 +10,5 @@ $RT run --rm -v "$PWD":/src:Z -w /src docker.io/emscripten/emsdk:latest \
   -sFILESYSTEM=0 -sERROR_ON_UNDEFINED_SYMBOLS=1 --no-entry \
   web/wasm_api.cpp src/engine.cpp src/tape.cpp -o web/portadaw.wasm
 echo "export const VERSION = '$(./version.sh)';" > web/version.js
-ls -l web/portadaw.wasm web/version.js
+cp "docs/PORTADAW 414 MKII Browser Manual.pdf" web/manual.pdf      # the Manual link in the page header
+ls -l web/portadaw.wasm web/version.js web/manual.pdf

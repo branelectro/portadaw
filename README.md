@@ -6,8 +6,9 @@ A software 4-track cassette recorder for Linux. Personal project.
 
 Nothing to install: **https://branelectro.github.io/portadaw/**. Use a recent
 Chrome or Edge. Tapes are kept in your browser's storage, and EJECT mixes down
-to WAV or MP3. It is a work in progress, so the Linux app below is still the
-complete version.
+to WAV or MP3. The page has a **Manual** button, and the manual is also here:
+[docs/PORTADAW 414 MKII Browser Manual.pdf](docs/PORTADAW%20414%20MKII%20Browser%20Manual.pdf).
+It is a work in progress, so the Linux app below is still the complete version.
 
 ## Install
 
@@ -30,7 +31,7 @@ This is a beta: it has only been tried on Fedora 45 and Ubuntu 22.04.
 
 `./build.sh` tells you which packages to install if any are missing.
 
-The full operator's manual, in period style, is
+The full operator's manual, in period style, is also in the app (Setup > Operation manual):
 [docs/PORTADAW 414 MKII Operation Manual.pdf](docs/PORTADAW%20414%20MKII%20Operation%20Manual.pdf).
 
 ## Plugging in

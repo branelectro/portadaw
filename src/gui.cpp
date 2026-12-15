@@ -629,6 +629,40 @@ void latencyDialog() {
     app->sinceLatency = 1e9;
 }
 
+// The operation manual is shipped with the program: inside the downloadable bundle, or in docs/ when the
+// program is run from its folder.
+std::string manualPath() {
+    const char* name = "PORTADAW 414 MKII Operation Manual.pdf";
+    std::vector<std::filesystem::path> dirs;
+    if (const char* appdir = getenv("APPDIR")) dirs.push_back(std::filesystem::path(appdir) / "usr/share/doc/portadaw414");
+    std::error_code ec;
+    auto exe = std::filesystem::read_symlink("/proc/self/exe", ec);
+    if (!ec) {
+        dirs.push_back(exe.parent_path() / "../share/doc/portadaw414");
+        dirs.push_back(exe.parent_path() / "../docs");
+    }
+    for (const auto& d : dirs) {
+        auto f = d / name;
+        if (std::filesystem::exists(f, ec)) return std::filesystem::weakly_canonical(f, ec).string();
+    }
+    return "";
+}
+
+void openManual() {
+    std::string path = manualPath();
+    if (path.empty()) {
+        message("Operation manual", "The manual was not found next to the program.");
+        return;
+    }
+    gchar* uri = g_filename_to_uri(path.c_str(), nullptr, nullptr);
+    GError* err = nullptr;
+    if (!uri || !g_app_info_launch_default_for_uri(uri, nullptr, &err)) {
+        message("Operation manual", std::string("No program opened the manual. It is at:\n") + path);
+        if (err) g_error_free(err);
+    }
+    g_free(uri);
+}
+
 void guideDialog() {
     message("Quick guide",
             "PATCH: click a jack (MIC/LINE IN, PHONES, the rear panel) and pick an interface channel.\n\n"
@@ -1492,6 +1526,7 @@ GtkWidget* buildSetupMenu() {
     });
     gtk_menu_shell_append(GTK_MENU_SHELL(m), gtk_separator_menu_item_new());
     menuItem(m, "Quick guide", guideDialog);
+    menuItem(m, "Operation manual", openManual);
     gtk_widget_show_all(m);
     return m;
 }

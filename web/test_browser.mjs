@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright-core');
 
 const root = fileURLToPath(new URL('.', import.meta.url));
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.pdf': 'application/pdf' };
 const server = createServer(async (req, res) => {
   try {
     const f = req.url === '/' ? '/index.html' : req.url.split('?')[0];
@@ -228,6 +228,8 @@ const res = await page.textContent('#ltresult');
 check('the measurement runs and reports back', res.length > 10 && !res.startsWith('Measuring'), res.slice(0, 70));
 await page.click('#ltcancel');
 
+const manual = await page.evaluate(async () => { const a = document.getElementById('menu-manual'); const r = await fetch(a.href); return { href: a.getAttribute('href'), status: r.status, head: new TextDecoder().decode((await r.arrayBuffer()).slice(0, 5)) }; });
+check('the Manual link in the header opens the PDF', manual.href === 'manual.pdf' && manual.status === 200 && manual.head === '%PDF-', JSON.stringify(manual));
 check('no errors on the page', errors.length === 0, errors.join(' | '));
 await ctx.close(); server.close();
 console.log(failures ? `\nFAILED (${failures})` : '\nAll browser checks passed');

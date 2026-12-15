@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Builds docs/PORTADAW 414 MKII Operation Manual.pdf.
+"""Builds docs/PORTADAW 414 MKII Operation Manual.pdf (Linux app), or with --browser
+docs/PORTADAW 414 MKII Browser Manual.pdf (the version that runs in a web page).
 
 Needs reportlab, Pillow, the URW base35 fonts and a built app (for the panel
 pictures).  Run:  python3 docs/manual/make_manual.py
@@ -8,6 +9,7 @@ import os
 import random
 import struct
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageEnhance, ImageOps
@@ -22,7 +24,8 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame,
 from reportlab.platypus.tableofcontents import TableOfContents
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "docs", "PORTADAW 414 MKII Operation Manual.pdf")
+BROWSER = "--browser" in sys.argv          # the edition for the browser version
+OUT = os.path.join(ROOT, "docs", "PORTADAW 414 MKII " + ("Browser Manual" if BROWSER else "Operation Manual") + ".pdf")
 TMP = tempfile.mkdtemp(prefix="p414-manual-")
 
 PAGE = (516, 729)
@@ -221,7 +224,8 @@ class Draw(Flowable):
 # --------------------------------------------------------------- pictures ----
 def panel_image():
     shot = os.path.join(TMP, "panel.png")
-    subprocess.run([os.path.join(ROOT, "build", "portadaw414"), "--screenshot", shot, "--no-version"], check=True)
+    subprocess.run([os.path.join(ROOT, "build", "portadaw414"), "--screenshot", shot, "--no-version"], check=True,
+                   env=dict(os.environ, HOME=tempfile.mkdtemp(prefix="p414-home-")))
     im = Image.open(shot).convert("RGB")
     g = ImageEnhance.Contrast(ImageOps.grayscale(im)).enhance(1.12)
     g = ImageOps.colorize(g, black="#171a22", white="#f6f0de", mid="#77808c")
@@ -535,7 +539,7 @@ def on_cover(c, doc):
     c.drawString(194, h - 90, "MKII")
     c.setFont(CONDB, 13)
     c.drawString(194, h - 106, "SOFTWARE 4-TRACK CASSETTE RECORDER")
-    c.drawString(194, h - 123, "FOR LINUX")
+    c.drawString(194, h - 123, "IN YOUR WEB BROWSER" if BROWSER else "FOR LINUX")
     img = ImageReader(PANEL)
     pw = w - 64
     ph = pw * PANEL.height / PANEL.width
@@ -613,7 +617,7 @@ def on_foldout(c, doc):
 
 class Manual(BaseDocTemplate):
     def __init__(self, path):
-        super().__init__(path, pagesize=PAGE, title="PORTADAW 414 MKII Operation Manual",
+        super().__init__(path, pagesize=PAGE, title="PORTADAW 414 MKII " + ("Browser Manual" if BROWSER else "Operation Manual"),
                          author="BRANELECTRO", subject="How to use the software 4-track")
         w, h = PAGE
         cw = (w - 72 - 18) / 2
@@ -653,16 +657,28 @@ def story():
     s += [P("Look after your ears", h2)]
     s += bullets("Turn MONITOR fully down before you put headphones on or change a patch, then bring it up slowly.",
                  "A microphone near open speakers will howl. Record with headphones.")
-    s += [P("Look after your equipment", h2)]
-    s += bullets("Turn your interface’s own gain down before plugging anything in.",
-                 "There is <b>no phantom power</b>. A condenser microphone needs power from the interface or a separate supply.",
-                 "Turn off the interface’s direct monitoring unless you want to hear the clean input beside the PORTADAW.")
-    s += [P("Look after your recordings", h2)]
-    s += bullets("Recording erases what was on the track. There is no undo, exactly as on tape.",
-                 "Your cassettes are files on your computer. Back them up.")
+    if not BROWSER:
+        s += [P("Look after your equipment", h2)]
+        s += bullets("Turn your interface’s own gain down before plugging anything in.",
+                     "There is <b>no phantom power</b>. A condenser microphone needs power from the interface or a separate supply.",
+                     "Turn off the interface’s direct monitoring unless you want to hear the clean input beside the PORTADAW.")
+        s += [P("Look after your recordings", h2)]
+        s += bullets("Recording erases what was on the track. There is no undo, exactly as on tape.",
+                     "Your cassettes are files on your computer. Back them up.")
+    else:
+        s += [P("Look after your equipment", h2)]
+        s += bullets("Turn your interface’s own gain down before plugging anything in.",
+                     "There is <b>no phantom power</b>. A condenser microphone needs power from the interface or a separate supply.",
+                     "To hear yourself while you record, use your interface’s own direct monitoring. A browser adds delay to live "
+                     "sound, so the PORTADAW leaves the live inputs out of PHONES unless you ask for them (see <i>Setting Up</i>).")
+        s += [P("Look after your recordings", h2)]
+        s += bullets("Recording erases what was on the track. There is no undo, exactly as on tape.",
+                     "Your cassettes are kept inside this browser, on this computer. Clearing the browser’s site data, or "
+                     "working in a private window, takes them with it. Export the mixes you want to keep.")
+
     s += [P("How to read this manual", h2),
           P("Names in capitals, such as RECORD FUNCTION or PAN, are controls and jacks on the panel. "
-            "Names joined by &gt;, such as <b>Tape &gt; Label / save tape as…</b>, are menus in the window’s title bar. "
+            "Names joined by &gt;, such as <b>Tape &gt; Label " + ("this tape…" if BROWSER else "/ save tape as…") + "</b>, are menus in the window’s title bar. "
             "Keys on your computer keyboard are written as “the R key”.")]
     # ---- contents
     s += [NextPageTemplate("one"), PageBreak(), P("CONTENTS", h1), Rule()]
@@ -676,15 +692,29 @@ def story():
 
     # ---- 1 welcome
     s += chapter("Welcome", newpage=False)
-    s += [P("The PORTADAW 414 MKII is a complete little studio in one box: an eight-input mixer joined to a four-track "
-            "cassette recorder. This edition lives inside your Linux computer. The knobs, switches and sliders do the "
-            "jobs you would expect of a cassette 4-track, the tape hisses, wobbles and saturates, and your audio interface supplies the sockets.")]
-    s += [sub("The recording system"), P("Besides this program you will need:")]
-    s += bullets("a Linux computer with PipeWire (with JACK support) or a JACK server;",
-                 "an audio interface (a built-in sound card will work, with more delay);",
-                 "microphones or instruments;",
-                 "headphones or monitor speakers.")
-    s += [P("Effects units are optional. They connect through your interface.")]
+    if not BROWSER:
+        s += [P("The PORTADAW 414 MKII is a complete little studio in one box: an eight-input mixer joined to a four-track "
+                "cassette recorder. This edition lives inside your Linux computer. The knobs, switches and sliders do the "
+                "jobs you would expect of a cassette 4-track, the tape hisses, wobbles and saturates, and your audio interface supplies the sockets.")]
+        s += [sub("The recording system"), P("Besides this program you will need:")]
+        s += bullets("a Linux computer with PipeWire (with JACK support) or a JACK server;",
+                     "an audio interface (a built-in sound card will work, with more delay);",
+                     "microphones or instruments;",
+                     "headphones or monitor speakers.")
+        s += [P("Effects units are optional. They connect through your interface.")]
+    else:
+        s += [P("The PORTADAW 414 MKII is a complete little studio in one box: an eight-input mixer joined to a four-track "
+                "cassette recorder. This edition runs inside your web browser: there is nothing to install, and nothing is "
+                "sent anywhere, because the program and your recordings stay on your computer. The knobs, switches and "
+                "sliders do the jobs you would expect of a cassette 4-track, the tape hisses, wobbles and saturates, and "
+                "your audio interface supplies the sockets.")]
+        s += [sub("The recording system"), P("Besides this page you will need:")]
+        s += bullets("a computer with a recent Chrome, Edge or other Chromium-based browser;",
+                     "an audio interface (the computer’s own microphone and speakers work too, with more delay);",
+                     "microphones or instruments;",
+                     "headphones or monitor speakers.")
+        s += [P("Effects units are optional. They connect through your interface.")]
+
     s += [Draw(110, draw_system, "Sound in, sound out, song saved")]
     s += [sub("Three steps to multitrack")]
     s += [P("<b>1. Tracking.</b> Microphones and instruments feed the mixer, and the mixer feeds one or more tracks of the tape.")]
@@ -692,66 +722,99 @@ def story():
             "Sound travels both ways through the mixer at once.")]
     s += [P("<b>3. Mixdown.</b> All four tracks come back through the mixer, you balance them, and the result becomes a stereo recording.")]
 
-    # ---- installing
-    s += chapter("Installing the Program")
-    s += [P("Most people need only the quick install: it downloads a ready-made copy and needs no administrator "
-            "password. If your system is too old for it, or you want to change the program, build it from its "
-            "folder instead (the second half of this chapter).")]
-    s += [sub("Quick install")]
-    s += bullets("A 64-bit Linux computer from the last few years (Ubuntu 22.04, Debian 12, Fedora 36 or newer, or similar).",
-                 "PipeWire with its JACK support, which current Fedora and Ubuntu have, or a JACK server.",
-                 "An internet connection and a terminal window.")
-    s += [P("Copy these lines into the terminal and press Enter:")]
-    s += [CMD("U=https://github.com/branelectro/portadaw", "curl -fsSL \\", "  $U/releases/latest/download/install.sh \\", "  | bash")]
-    s += [P("It ends with the word <i>Installed</i>. Look for <b>PORTADAW 414 MKII</b> in your applications menu; if it is "
-            "not there yet, log out and in again. If it says the audio library is missing, run the command it shows, "
-            "then start the program.")]
-    s += [P("<b>To update</b>, run the same command again. <b>To remove it</b>, run it with the removal option; your "
-            "tapes and settings are left alone:")]
-    s += [CMD("U=https://github.com/branelectro/portadaw", "curl -fsSL \\", "  $U/releases/latest/download/install.sh \\", "  | bash -s -- --uninstall")]
-    s += [sub("Building it yourself")]
-    s += [P("This builds the program on your own computer from its folder. It takes a few minutes and is done once. "
-            "It has been tried on Fedora 45; other distributions should work but have not been tested.")]
-    s += [sub("Before you start")]
-    s += bullets("The complete program folder, copied to your computer.",
-                 "An internet connection and your administrator password, to fetch the building tools.",
-                 "A terminal window. Type each command below and press Enter.")
-    s += [sub("1. Open the folder")]
-    s += [P("In your file manager, right-click inside the program folder and choose to open a terminal there.")]
-    s += [sub("2. Get the building tools")]
-    s += [P("Use the one command that matches your system. A backslash means the command carries on; you can "
-            "copy all its lines together.")]
-    s += [P("Fedora", h3), CMD("sudo dnf install gcc-c++ make \\", "  pkgconf-pkg-config gtk3-devel \\",
-                               "  pipewire-jack-audio-connection-kit-devel \\", "  libsndfile-devel")]
-    s += [P("Debian, Ubuntu, Mint", h3), CMD("sudo apt install g++ make pkg-config \\", "  libgtk-3-dev libjack-jackd2-dev \\",
-                                             "  libsndfile1-dev pipewire-jack")]
-    s += [P("Arch, Manjaro", h3), CMD("sudo pacman -S --needed base-devel \\", "  gtk3 pipewire-jack libsndfile")]
-    s += [P("openSUSE", h3), CMD("sudo zypper install gcc-c++ make \\", "  pkg-config gtk3-devel \\",
-                                 "  pipewire-libjack-0_3-devel \\", "  libsndfile-devel")]
-    s += [sub("3. Build and install")]
-    s += [P("If the folder came from another computer, clear out its old build first:"), CMD("make clean")]
-    s += [P("Then build the program and add it to your applications:"), CMD("./build.sh --install")]
-    s += [P("It ends with the word <i>Installed</i>. If something is missing it says what, and shows the command to get it. "
-            "No administrator password is needed for this step: everything goes into your own home folder.")]
-    s += [sub("4. Start it")]
-    s += [P("Look for <b>PORTADAW 414 MKII</b> in your applications menu. If it is not there yet, log out and in again. "
-            "You can also run it straight from the program folder:"), CMD("./build/portadaw414")]
-    s += [P("Only one copy runs at a time. Next, turn to <i>Setting Up</i> to plug in.")]
-    s += [sub("Updating a built copy")]
-    s += [P("Put the new program folder in place, then run <b>make clean</b> and <b>./build.sh --install</b> again. "
-            "Quit and restart a running copy. Your tapes and settings are kept.")]
-    s += [sub("Removing a built copy")]
-    s += [P("In the program folder, type:"), CMD("make uninstall")]
-    s += [P("This takes out the program and its menu entry. Your tapes and settings are left alone.")]
+    if not BROWSER:
+        # ---- installing
+        s += chapter("Installing the Program")
+        s += [P("Most people need only the quick install: it downloads a ready-made copy and needs no administrator "
+                "password. If your system is too old for it, or you want to change the program, build it from its "
+                "folder instead (the second half of this chapter).")]
+        s += [sub("Quick install")]
+        s += bullets("A 64-bit Linux computer from the last few years (Ubuntu 22.04, Debian 12, Fedora 36 or newer, or similar).",
+                     "PipeWire with its JACK support, which current Fedora and Ubuntu have, or a JACK server.",
+                     "An internet connection and a terminal window.")
+        s += [P("Copy these lines into the terminal and press Enter:")]
+        s += [CMD("U=https://github.com/branelectro/portadaw", "curl -fsSL \\", "  $U/releases/latest/download/install.sh \\", "  | bash")]
+        s += [P("It ends with the word <i>Installed</i>. Look for <b>PORTADAW 414 MKII</b> in your applications menu; if it is "
+                "not there yet, log out and in again. If it says the audio library is missing, run the command it shows, "
+                "then start the program.")]
+        s += [P("<b>To update</b>, run the same command again. <b>To remove it</b>, run it with the removal option; your "
+                "tapes and settings are left alone:")]
+        s += [CMD("U=https://github.com/branelectro/portadaw", "curl -fsSL \\", "  $U/releases/latest/download/install.sh \\", "  | bash -s -- --uninstall")]
+        s += [sub("Building it yourself")]
+        s += [P("This builds the program on your own computer from its folder. It takes a few minutes and is done once. "
+                "It has been tried on Fedora 45; other distributions should work but have not been tested.")]
+        s += [sub("Before you start")]
+        s += bullets("The complete program folder, copied to your computer.",
+                     "An internet connection and your administrator password, to fetch the building tools.",
+                     "A terminal window. Type each command below and press Enter.")
+        s += [sub("1. Open the folder")]
+        s += [P("In your file manager, right-click inside the program folder and choose to open a terminal there.")]
+        s += [sub("2. Get the building tools")]
+        s += [P("Use the one command that matches your system. A backslash means the command carries on; you can "
+                "copy all its lines together.")]
+        s += [P("Fedora", h3), CMD("sudo dnf install gcc-c++ make \\", "  pkgconf-pkg-config gtk3-devel \\",
+                                   "  pipewire-jack-audio-connection-kit-devel \\", "  libsndfile-devel")]
+        s += [P("Debian, Ubuntu, Mint", h3), CMD("sudo apt install g++ make pkg-config \\", "  libgtk-3-dev libjack-jackd2-dev \\",
+                                                 "  libsndfile1-dev pipewire-jack")]
+        s += [P("Arch, Manjaro", h3), CMD("sudo pacman -S --needed base-devel \\", "  gtk3 pipewire-jack libsndfile")]
+        s += [P("openSUSE", h3), CMD("sudo zypper install gcc-c++ make \\", "  pkg-config gtk3-devel \\",
+                                     "  pipewire-libjack-0_3-devel \\", "  libsndfile-devel")]
+        s += [sub("3. Build and install")]
+        s += [P("If the folder came from another computer, clear out its old build first:"), CMD("make clean")]
+        s += [P("Then build the program and add it to your applications:"), CMD("./build.sh --install")]
+        s += [P("It ends with the word <i>Installed</i>. If something is missing it says what, and shows the command to get it. "
+                "No administrator password is needed for this step: everything goes into your own home folder.")]
+        s += [sub("4. Start it")]
+        s += [P("Look for <b>PORTADAW 414 MKII</b> in your applications menu. If it is not there yet, log out and in again. "
+                "You can also run it straight from the program folder:"), CMD("./build/portadaw414")]
+        s += [P("Only one copy runs at a time. Next, turn to <i>Setting Up</i> to plug in.")]
+        s += [sub("Updating a built copy")]
+        s += [P("Put the new program folder in place, then run <b>make clean</b> and <b>./build.sh --install</b> again. "
+                "Quit and restart a running copy. Your tapes and settings are kept.")]
+        s += [sub("Removing a built copy")]
+        s += [P("In the program folder, type:"), CMD("make uninstall")]
+        s += [P("This takes out the program and its menu entry. Your tapes and settings are left alone.")]
+    else:
+        # ---- opening
+        s += chapter("Opening the Program")
+        s += [P("There is nothing to download. The program is a web page, and it works on your computer once the page has loaded.")]
+        s += [sub("Opening it")]
+        s += step_list("In Chrome, Edge or another Chromium-based browser, go to <b>https://branelectro.github.io/portadaw/</b> "
+                       "and, if you like, bookmark it.",
+                       "Press <b>Power up and use my microphone / audio interface</b>. The browser asks to use the microphone: "
+                       "choose <b>Allow</b>. Browsers only start sound after a click, which is why the button is there.",
+                       "To look around without a microphone, press <b>Power up</b> instead. You can open an audio input later "
+                       "in <b>Setup &gt; Patch bay…</b>.")
+        s += [P("The first time, a blank C-60 is in the deck. Next time, the last tape you used is back in it.")]
+        s += [sub("What the browser needs")]
+        s += [P("The program uses the browser’s audio engine, its storage and its choice of output device. It has been tried in "
+                "Chromium on Linux. Other browsers may lack one of those; if the page says so or stays silent, try Chrome or Edge.")]
+        s += [sub("Updating")]
+        s += [P("The page is always the newest version. If it looks old, reload it with <b>Ctrl+Shift+R</b>. "
+                "Your tapes and settings are kept.")]
+        s += [sub("Where your work lives")]
+        s += [P("Tapes and settings are kept by the browser for this web address, on this computer. They are not on the web and "
+                "other people cannot see them. A different browser, another user account or a private window has its own empty "
+                "shelf. Clearing the browser’s site data deletes the tapes. The page asks the browser to keep them, but only "
+                "your own copies, made with EJECT, are safe.")]
 
     # ---- 2 setting up
     s += chapter("Setting Up", newpage=False)
-    s += [sub("Plugging in")]
-    s += [P("Every jack on the panel is a real connection point. <b>Click a jack</b> and choose a channel from any audio "
-            "interface, or press <b>PATCH BAY</b> to see all the jacks together. Hover over a jack to see what is plugged in.")]
-    s += [P("The first time you start, your default interface is patched for you: inputs 1 and 2 to MIC/LINE IN 1 and 2, "
-            "and its outputs to PHONES. <b>Setup &gt; Re-patch the default audio interface</b> does this again. "
-            "Your patching is remembered.")]
+    if not BROWSER:
+        s += [sub("Plugging in")]
+        s += [P("Every jack on the panel is a real connection point. <b>Click a jack</b> and choose a channel from any audio "
+                "interface, or press <b>PATCH BAY</b> to see all the jacks together. Hover over a jack to see what is plugged in.")]
+        s += [P("The first time you start, your default interface is patched for you: inputs 1 and 2 to MIC/LINE IN 1 and 2, "
+                "and its outputs to PHONES. <b>Setup &gt; Re-patch the default audio interface</b> does this again. "
+                "Your patching is remembered.")]
+    else:
+        s += [sub("Plugging in")]
+        s += [P("Every jack on the panel is a real connection point. <b>Click a jack</b> and choose a channel of the audio "
+                "device you opened, or press <b>PATCH BAY</b> to pick your audio input and output devices and see all the "
+                "jacks together. Some interfaces show fewer channels in a browser than they have.")]
+        s += [P("When you open an audio input, its first channels are patched to MIC/LINE IN 1 to 4, and the outputs of the same "
+                "interface to PHONES. Click PHONES to send it to your speakers or headphones. Your patching is remembered.")]
+
     s += [sub("Tell it what you plugged in")]
     s += [P("In the menu of a MIC/LINE, XLR or GUITAR jack, answer <i>What is plugged in?</i> This sets how strong the "
             "signal is when it arrives, and so how much TRIM it needs.")]
@@ -774,6 +837,29 @@ def story():
                 ["S", "Stop"], ["P", "Pause"], ["Left / Right arrow", "Rewind / fast forward"],
                 ["F", "Footswitch: punch in and out"], ["E", "Eject (export)"], ["0", "Reset the tape counter"]],
                [84, 128])]
+
+    if BROWSER:
+        s += [sub("Hearing yourself, and delay")]
+        s += [P("A browser cannot match the speed of a native program. On the machine this was measured on, a sound that "
+                "leaves the page and comes back through an interface took roughly 90 to 100 milliseconds (45 at best, "
+                "with special settings): enough to hear as an echo. So the PORTADAW <b>leaves the live inputs out of "
+                "PHONES and MON OUT</b>. Switch on your interface’s own direct monitoring and you hear yourself with no "
+                "delay. Recording, LINE OUT, the meters and the tape are not affected, and the tape is heard as normal.")]
+        s += [P("To hear the live inputs through the recorder after all, remove the tick from "
+                "<b>Setup &gt; Direct monitoring</b>. Use only one of the two, or you will hear everything twice.")]
+        s += [sub("Overdub timing")]
+        s += [P("Because of that delay, a new part can land a little late against the tracks already on tape. "
+                "<b>Setup &gt; Overdub timing…</b> measures it and corrects for it:")]
+        s += step_list("Connect an output of your interface to one of its inputs with a cable, and turn the volume down. "
+                       "(Or hold the microphone next to a speaker.)",
+                       "Choose that output and that input in the window and press <b>Measure round trip</b>. "
+                       "It plays a few short chirps and listens for them.",
+                       "The result is kept for this input and output. <b>Extra offset</b> lets you nudge it by ear.")
+        s += [NOTE("The figure can differ each time the page is opened, so measure again after reloading.")]
+        s += [sub("Hearing the tape")]
+        s += [P("As on the real machine, everything starts turned down. To hear a recording, the channel’s INPUT switch "
+                "must be at <b>TAPE</b>, its fader up, MASTER up and MONITOR turned up. While the tape plays and "
+                "something is missing, a message names it.")]
 
     # ---- 3 mixer
     s += chapter("Understanding the Mixer", newpage=False)
@@ -811,14 +897,23 @@ def story():
     s += [grid([["CASSETTE", "RECORDING TIME"], ["C-46", "11.5 minutes"], ["C-60 (supplied)", "15 minutes"],
                 ["C-90", "22.5 minutes"]], [106, 106]), Spacer(1, 5)]
     s += [P("Use the shortest tape that fits the song: winding is quicker. There is no leader to run off; record from 000.")]
-    s += [sub("Saving, labelling, loading")]
-    s += bullets("A tape is saved by itself each time the transport stops, and when you quit. The last one used is back in the deck next time.",
-                 "<b>Tape &gt; Label / save tape as…</b> gives it a name. You then work on the new copy and the old file stays as it was: a handy safety copy.",
-                 "<b>Tape &gt; Insert a saved tape…</b> loads another cassette.",
-                 "Tapes are kept in <i>Documents/PORTADAW Tapes</i> as .p414 files, about 46 MB for each recorded minute.")
+    if not BROWSER:
+        s += [sub("Saving, labelling, loading")]
+        s += bullets("A tape is saved by itself each time the transport stops, and when you quit. The last one used is back in the deck next time.",
+                     "<b>Tape &gt; Label / save tape as…</b> gives it a name. You then work on the new copy and the old file stays as it was: a handy safety copy.",
+                     "<b>Tape &gt; Insert a saved tape…</b> loads another cassette.",
+                     "Tapes are kept in <i>Documents/PORTADAW Tapes</i> as .p414 files, about 46 MB for each recorded minute.")
+    else:
+        s += [sub("Saving, labelling, loading")]
+        s += bullets("A tape is saved by itself in the browser: about every two seconds while recording, and whenever you stop. The last one used is back in the deck next time.",
+                     "<b>Tape &gt; Label this tape…</b> gives it a name.",
+                     "<b>Tape &gt; Insert a saved tape…</b> lists your cassettes, loads one, or deletes it (it asks first, and a deleted tape cannot be recovered). It also shows how much of the browser’s storage is used.",
+                     "A cassette is not a file you can see. It takes about 46 MB of storage for each recorded minute. Export the mixes you want to keep.",
+                     "Recording also needs memory: a full C-90 recorded on all four tracks needs about 1 GB free.")
+
     s += [sub("Record protection")]
     s += [P("To protect a finished master, choose <b>Tape &gt; Punch out / cover the record-protect tabs</b>. "
-            "With the tabs out, RECORD and PLAY together just play. Choose it again to cover the holes.")]
+            "With the tabs out, RECORD and PLAY together just play. Choose it again to cover the holes." + (" (In the browser the menu item is <b>Tape &gt; Punch out the record-protect tabs</b>, and it changes to <b>Cover the record-protect tabs</b>.)" if BROWSER else ""))]
     s += [Draw(72, draw_tabs, "Tabs out: safe from accidents")]
 
     # ---- fold-out
@@ -903,7 +998,9 @@ def story():
                    "Set channel 1 INPUT to MIC/LINE and turn PAN fully left.",
                    "Raise channel 1 fader and MASTER to 7–8.",
                    "Press the MONITOR L-R button and turn MONITOR to 12 o’clock.",
-                   "Speak, and slowly push TRIM up. You will hear yourself in the left ear.")
+                   "Speak, and slowly push TRIM up. You will hear yourself in the left ear." if not BROWSER else
+                   "Speak, and slowly push TRIM up. With your interface’s direct monitoring on you hear yourself there. "
+                   "To hear yourself through the recorder instead, remove the tick from <b>Setup &gt; Direct monitoring</b>.")
     s += [sub("Record on track 1")]
     s += step_list("Choose a new cassette from the <b>Tape</b> menu and press the counter reset.",
                    "Set RECORD FUNCTION 1 to <b>1</b> (top). The REC light blinks.",
@@ -964,9 +1061,15 @@ def story():
           P("Rewind, press <b>PLAY</b> and mix by hand as the song goes: ride faders, sweep pans, bring in effects. "
             "Press <b>STOP</b>, then <b>EJECT</b>, and choose <i>Last playback pass</i>. It holds everything that left "
             "LINE OUT, every move included. A new PLAY starts a fresh pass, so export before playing again.")]
-    s += [P("In both cases pick a format (WAV 24-bit, WAV 16-bit, FLAC or MP3), tick the box if you want the loudest "
-            "peak raised to -1 dBFS, press <b>Export…</b> and name the file. It is offered in your Music folder. "
-            "<b>Change tape…</b> in the same window swaps cassettes instead.")]
+    if not BROWSER:
+        s += [P("In both cases pick a format (WAV 24-bit, WAV 16-bit, FLAC or MP3), tick the box if you want the loudest "
+                "peak raised to -1 dBFS, press <b>Export…</b> and name the file. It is offered in your Music folder. "
+                "<b>Change tape…</b> in the same window swaps cassettes instead.")]
+    else:
+        s += [P("In both cases pick a format (WAV 24-bit, WAV 16-bit or MP3), tick the box if you want the loudest "
+                "peak raised to -1 dBFS and press <b>Export</b>. The browser saves the file to its Downloads folder, "
+                "or asks where, depending on how it is set up. To change cassettes use <b>Tape &gt; Insert a saved tape…</b>.")]
+
     s += [P("C. To another recorder", h3),
           P("Patch LINE OUT L and R to the recorder. Put it in record-ready and set its level, rewind the PORTADAW, "
             "start the recorder, then press PLAY.")]
@@ -975,7 +1078,7 @@ def story():
     s += chapter("Punch-In and Insert Recording", newpage=False)
     s += [P("“Punching in” re-records a short part of a track, to mend a mistake, leaving the rest alone. Set "
             "the mixer as it was for the original take so the join does not show.")]
-    s += [CAUTION("A punch-in erases. Before a delicate one, make a safety copy with <b>Tape &gt; Label / save tape as…</b>")]
+    s += [CAUTION("A punch-in erases. Before a delicate one, make a safety copy with <b>Tape &gt; Label / save tape as…</b>" if not BROWSER else "A punch-in erases, and there is no undo. Before a delicate one, export the tape with EJECT, so you have a record of what is there.")]
     s += [sub("Getting ready (track 2 shown)")]
     s += step_list("Feed your instrument to the track as before: set switch 2 to <b>2</b> with the instrument on channel 2, "
                    "or to <b>R</b> with its channel panned hard right.",
@@ -1025,7 +1128,7 @@ def story():
     s += [P("<b>Send and return.</b> Best for reverb and delay. Any channel can send some of itself to one shared unit, "
             "whose output comes back on a stereo input.")]
     s += [Draw(88, draw_fxloop, "A send-and-return loop")]
-    s += step_list("Patch EFFECT 1 SEND to an interface output that feeds the unit (or to the program’s input).",
+    s += step_list("Patch EFFECT 1 SEND to an interface output that feeds the unit" + ("" if BROWSER else " (or to the program’s input)") + ".",
                    "Patch the unit’s outputs to STEREO INPUTS 7-8.",
                    "Set the unit’s mix to fully <b>wet</b>. The dry sound already travels down your channel.",
                    "Turn a channel’s EFFECT 1 to about 2 o’clock and LEVEL 7-8 to between 12 and 2 o’clock.")
@@ -1074,16 +1177,23 @@ def story():
     s += chapter("Care and Maintenance", newpage=False)
     s += [P("Good news: there are no heads to clean, no pinch roller to wipe, no capstan to polish and nothing to "
             "demagnetise. A little housekeeping remains.")]
-    s += bullets("<b>Back up</b> <i>Documents/PORTADAW Tapes</i>. Those files are your master tapes.",
-                 "<b>Label</b> tapes by song as you go; dated names soon look alike.",
-                 "<b>Watch disk space.</b> A full C-90 is about 1 GB. A blank cassette takes no room until you record.",
-                 "<b>Protect</b> finished masters by punching out the tabs.",
-                 "<b>Settings</b> and patching live in <i>.config/portadaw414/settings.ini</i> in your home folder.")
+    if not BROWSER:
+        s += bullets("<b>Back up</b> <i>Documents/PORTADAW Tapes</i>. Those files are your master tapes.",
+                     "<b>Label</b> tapes by song as you go; dated names soon look alike.",
+                     "<b>Watch disk space.</b> A full C-90 is about 1 GB. A blank cassette takes no room until you record.",
+                     "<b>Protect</b> finished masters by punching out the tabs.",
+                     "<b>Settings</b> and patching live in <i>.config/portadaw414/settings.ini</i> in your home folder.")
+    else:
+        s += bullets("<b>Export</b> the mixes you want to keep with EJECT. Tapes live in the browser, and clearing its site data deletes them.",
+                     "<b>Label</b> tapes by song as you go; dated names soon look alike.",
+                     "<b>Watch storage.</b> <b>Tape &gt; Insert a saved tape…</b> shows how much is used; delete old tapes you no longer need. A blank cassette takes no room until you record.",
+                     "<b>Protect</b> finished masters by punching out the tabs.",
+                     "<b>Settings</b> and patching are remembered by the browser too.")
 
     # ---- 13 troubleshooting
     s += [NextPageTemplate("one")]
     s += chapter("Troubleshooting")
-    s += [grid([
+    rows = [
         ["SYMPTOM", "CHECK"],
         ["RECORD and PLAY only plays; “No track armed”", "Move a RECORD FUNCTION switch off SAFE."],
         ["Same, with a switch armed", "The protect tabs are out: see the Tape menu."],
@@ -1109,7 +1219,21 @@ def story():
         ["A rebuilt program looks unchanged", "Quit the running copy and start it again."],
         ["The build stops with an error", "Install the tools for your system (see Installing), run make clean, then build again."],
         ["Not in the applications menu", "Run ./build.sh --install, then log out and in."],
-    ], [178, 266])]
+    ]
+    if BROWSER:
+        gone = ("NO AUDIO SERVER", "A rebuilt program", "The build stops", "Not in the applications menu", "Hearing everything twice")
+        rows = [r for r in rows if not r[0].lstrip("“").startswith(gone)]
+        rows += [
+            ["Playing back, the tape is silent (it was heard while recording)", "The channel’s INPUT must be at TAPE. Then channel fader, MASTER and MONITOR up. A message names what is missing."],
+            ["Meters stay at zero, or the input list is empty", "The browser has not allowed the microphone. Use the camera or padlock icon in the address bar to allow it, then reload and press <i>Power up and use my microphone</i>."],
+            ["No sound, with everything up", "Click PHONES, or use Setup &gt; Patch bay…, and pick the output you listen on."],
+            ["Hearing everything twice, or a phasey echo", "Use only one monitor: your interface’s direct monitoring, or the recorder’s (Setup &gt; Direct monitoring unticked)."],
+            ["Everything is late", "That is the browser. Use your interface’s direct monitoring and set Setup &gt; Overdub timing…"],
+            ["My tapes are gone", "Tapes belong to one browser, one user account and one web address. Check you are in the same one, not a private window, and that site data has not been cleared."],
+            ["EJECT saves nothing", "The browser may be blocking downloads for this site: allow them in the address bar."],
+            ["The page looks old", "Reload it with Ctrl+Shift+R."],
+        ]
+    s += [grid(rows, [178, 266])]
     s += [NextPageTemplate("two")]
 
     # ---- 14 specs
@@ -1130,11 +1254,20 @@ def story():
                 ["TRIM gain", "0 to 43 dB"], ["Guitar TRIM gain", "0 to 40 dB"],
                 ["EQ high", "Shelf, 10 kHz, about ±14 dB"], ["EQ low", "Shelf, 100 Hz, about ±13 dB"]],
                [82, 130])]
-    s += [sub("System")]
-    s += [grid([["ITEM", "FIGURE"], ["Audio connection", "JACK or PipeWire ports"],
-                ["Tape storage", "4 channels, 48 kHz floating point"],
-                ["Export", "WAV 16 / 24, FLAC 24, MP3"], ["Tested on", "Fedora 45; others build from source"],
-                ["Power", "Whatever your computer drinks"]], [82, 130])]
+    if not BROWSER:
+        s += [sub("System")]
+        s += [grid([["ITEM", "FIGURE"], ["Audio connection", "JACK or PipeWire ports"],
+                    ["Tape storage", "4 channels, 48 kHz floating point"],
+                    ["Export", "WAV 16 / 24, FLAC 24, MP3"], ["Tested on", "Fedora 45; others build from source"],
+                    ["Power", "Whatever your computer drinks"]], [82, 130])]
+    else:
+        s += [sub("System")]
+        s += [grid([["ITEM", "FIGURE"], ["Audio connection", "The browser’s Web Audio, 16 channels each way"],
+                    ["Tape storage", "4 tracks, 48 kHz floating point, in browser storage"],
+                    ["Export", "WAV 16 / 24, MP3 192 kbps"],
+                    ["Round trip delay", "About 45 to 100 ms (one machine)"],
+                    ["Tested on", "Chromium on Fedora 45; other browsers not tried"],
+                    ["Power", "Whatever your computer drinks"]], [82, 130])]
 
     s += [NextPageTemplate("one"), PageBreak(), P("Level chart", h2),
           Draw(230, draw_levels, "Nominal levels. The interface’s full scale (0 dBFS) on output is +6 dBV."),

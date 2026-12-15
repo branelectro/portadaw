@@ -11,3 +11,4 @@ build-bundle/
 dist/
 web/portadaw.wasm
 web/version.js
+web/manual.pdf
