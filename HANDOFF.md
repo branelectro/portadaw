@@ -251,6 +251,11 @@ update the handoff with the landing page, can you also make a rule in the projec
   headphone amp) are in `docs/MODEL.md`, "Preamp clipping". The owner wants the model to
   follow only factually sourced data until they can measure a real unit. Publishing it
   means a Linux release (`src/` changed) plus the site redeploy, after the owner approves.
+* **Website images carry no version number.** `landing/panel.png` is rendered with
+  `./build/portadaw414 --screenshot landing/panel.png --no-version` (use a throwaway
+  `HOME`), and `landing/share.png` is that panel letterboxed on #10141a at 1200x630.
+  The image only needs redoing after a real GUI change; the app itself still shows its
+  version in the wordmark and title bar.
 * **Rebuilding the manuals:** run `TZ=UTC python3 docs/manual/make_manual.py` (and with
   `--browser`, then copy that PDF to `web/manual.pdf`). ReportLab stamps the local
   timezone into the PDF dates, which hints at the owner's location; UTC does not.
