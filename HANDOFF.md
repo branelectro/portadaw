@@ -375,11 +375,25 @@ add the sitemap submission to the handoff
 can you make sure everything is updated in the handoff to continue with another model from here directly
 ~~~~
 
+~~~~text
+read the current HANDOFF.md and get up to speed on the project
+~~~~
+
+~~~~text
+I know it's not on the original, but on the top of the gui next to the patch bay button theres an open dead space before it says "rear panel - click any jack to patch it" I was thinking we could add a little button like some electronic devices have where you would stick like a paper clip in to "factory reset" the device, if you want to just start over completely from scratch and wipe all the memory you can just click that little button
+~~~~
+
 ---
 
 ## 3. Where things stand
 
 **Current state (end of the Dec 2026 session; re-check anything that may have moved):**
+* **Factory reset pinhole (committed, NOT published: the owner has not tried or approved it).**
+  A "RESET" hole on the rear strip, left of PATCH BAY, in both versions (`factoryReset` in
+  `src/gui.cpp` and `web/app.js`). After a confirmation it restores every control, the setup
+  and the patching, and inserts a blank C-60. **Saved tapes are kept (owner's choice).**
+  The browser version does it by clearing its settings and reloading. Tests and both manual
+  PDFs are updated. On publishing: also redraw `landing/panel.png` and `share.png`, tag a release.
 * Everything is published; at the time of writing the working tree was clean and local
   `main` equalled `origin/main`. Check with `git status -sb`, `./version.sh` and
   `gh release list --limit 1`. Latest Linux release then: **v1.0.16**. The version is

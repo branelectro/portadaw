@@ -40,6 +40,7 @@ const hooks = {
   send: cmd => post({ send: cmd }),
   eject: () => ejectDialog(),
   patchBay: () => openPatchBay(),
+  factoryReset: () => factoryReset(),
   tapeMenu: (x, y) => tapeMenu(x, y),
   jackClick: (out, id, x, y) => jackMenu(out, id, x, y),
   jackInfo: (out, id) => {
@@ -189,6 +190,25 @@ async function tapesDialog() {
   };
   await render();
   dlg.showModal();
+}
+
+// ---- factory reset -------------------------------------------------------------------------------
+// Forget every setting and start again as on a first visit. Saved tapes are kept: the one in the
+// deck is saved, and the reload puts in a fresh blank C-60.
+async function factoryReset() {
+  if (!confirm('Factory reset?\n\nEvery knob, fader and switch, the patching and all setup go back to how they were on your first visit, and a new blank C-60 goes in the deck.\n\nYour recorded tapes are kept. You will need to press Power up again.')) return;
+  if (session) {
+    post({ send: 0 });
+    await new Promise(r => setTimeout(r, 200));                       // let a take finish
+    await session.flush();
+    // An untouched blank would only pile up in the tape list.
+    const m = await store.meta(session.id);
+    if (m && !m.used && /^Tape \d+$/.test(m.name)) await session.remove(session.id);
+  }
+  clearTimeout(saveTimer);
+  localStorage.removeItem(SETTINGS_KEY);
+  localStorage.removeItem('portadaw.lastTape');
+  location.reload();
 }
 
 // ---- menus --------------------------------------------------------------------------------------

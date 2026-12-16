@@ -230,6 +230,24 @@ await page.click('#ltcancel');
 
 const manual = await page.evaluate(async () => { const a = document.getElementById('menu-manual'); const r = await fetch(a.href); return { href: a.getAttribute('href'), status: r.status, head: new TextDecoder().decode((await r.arrayBuffer()).slice(0, 5)) }; });
 check('the Manual link in the header opens the PDF', manual.href === 'manual.pdf' && manual.status === 200 && manual.head === '%PDF-', JSON.stringify(manual));
+console.log('Factory reset');
+await page.evaluate(() => window.portadawPanel.setCtl(7, 0.7));
+const tapesBefore = await page.evaluate(() => window.portadaw.store.list().then(l => l.filter(t => t.used).map(t => t.id)));
+const hole = async accept => { page.once('dialog', d => (accept ? d.accept() : d.dismiss())); await click(KIND.BUTTON, 3); };
+const before = await page.evaluate(() => Array.from(window.portadawPanel.ctl));
+await hole(false);
+check('cancelling the reset changes nothing', JSON.stringify(await page.evaluate(() => Array.from(window.portadawPanel.ctl))) === JSON.stringify(before));
+await Promise.all([page.waitForEvent('load'), hole(true)]);
+await page.waitForSelector('#startbtn:not([disabled])');
+await page.click('#startbtn');
+await page.waitForFunction(() => window.portadaw && window.portadaw.session.id);
+const after = await page.evaluate(async () => ({ clean: window.portadawPanel.ctl.every((v, i) => i === 48 || v === Math.fround(window.portadawPanel.defaults[i])),
+  inCh: window.portadaw.setup.inChannels, tape: window.portadawPanel.tape.type, used: (await window.portadaw.store.meta(window.portadaw.session.id)).used,
+  ids: (await window.portadaw.store.list()).map(t => t.id) }));
+check('the reset restores every control and the setup', after.clean && after.inCh === 0);
+check('the reset puts in a blank C-60', after.tape === 60 && after.used === 0);
+check('the reset keeps recorded tapes', tapesBefore.length > 0 && tapesBefore.every(id => after.ids.includes(id)), `${tapesBefore.length} tape(s)`);
+
 check('no errors on the page', errors.length === 0, errors.join(' | '));
 await ctx.close(); server.close();
 console.log(failures ? `\nFAILED (${failures})` : '\nAll browser checks passed');

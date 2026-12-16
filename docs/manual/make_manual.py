@@ -831,7 +831,8 @@ def story():
                 ["Set a three-position switch", "Click the top, middle or bottom of it"],
                 ["Flip a two-position switch", "Click it"],
                 ["Read a setting", "Rest the pointer on the control"],
-                ["Start over", "<b>Setup &gt; Zero every control</b>"]], [98, 114])]
+                ["Zero the panel", "<b>Setup &gt; Zero every control</b>"],
+                ["Factory reset (tapes are kept)", "Click the RESET pinhole on the rear strip"]], [98, 114])]
     s += [sub("Keyboard")]
     s += [grid([["KEY", "ACTION"], ["Space", "Play / stop"], ["R", "Record (from stop), or punch in during play"],
                 ["S", "Stop"], ["P", "Pause"], ["Left / Right arrow", "Rewind / fast forward"],

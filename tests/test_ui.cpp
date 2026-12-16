@@ -164,6 +164,28 @@ gboolean run(gpointer) {
     pump(300);
     expect(app->tape->type == 90 && app->tape->used == 0, "a new C-90 goes in");
 
+    // The paper-clip hole: cancelling changes nothing, resetting clears the setup.
+    app->ctl.set(MASTER, 0.7f);
+    app->sourceKind[IN_ML1] = SRC_LINE;
+    app->trimDb[IN_ML1] = 6;
+    app->latencyOffsetMs = 3;
+    g_timeout_add(600, [](gpointer) -> gboolean {
+        GList* tops = gtk_window_list_toplevels();
+        for (GList* l = tops; l; l = l->next)
+            if (GTK_IS_DIALOG(l->data)) gtk_dialog_response(GTK_DIALOG(l->data), GTK_RESPONSE_CANCEL);
+        g_list_free(tops);
+        return G_SOURCE_REMOVE;
+    }, nullptr);
+    clickW(BUTTON_W, B_RESET);
+    expect(app->ctl.get(MASTER) == 0.7f && app->tape->type == 90, "factory reset asks first; Cancel changes nothing");
+    factoryReset(false);                    // no re-patch: a test never touches the interface
+    pump(300);
+    expect(app->ctl.get(MASTER) == ctlDefault(MASTER) && app->ctl.get(POWER) == 1, "factory reset restores the controls");
+    expect(app->sourceKind[IN_ML1] == SRC_MIC && app->trimDb[IN_ML1] == 0 && app->latencyOffsetMs == 0,
+           "factory reset restores the setup");
+    expect(app->tape->type == 60 && app->tape->used == 0, "factory reset puts in a blank C-60");
+    expect(!std::filesystem::is_empty(tapeFolder()), "factory reset keeps the saved tapes");
+
     std::printf("  audio: %d Hz, %d frames, round trip %ld frames\n", app->audio.sampleRate(),
                 app->audio.bufferSize(), app->audio.latency());
     std::printf("%s\n", fails ? "UI test FAILED" : "UI test passed");

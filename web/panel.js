@@ -9,7 +9,7 @@ const PI = Math.PI;
 
 const KNOB = 0, FADER_W = 1, TRIM_W = 2, SWITCH_V = 3, SWITCH_H = 4, PUSH = 5, KEY = 6, JACK = 7, PITCH_W = 8, BUTTON_W = 9;
 const K = { RECORD: 0, PLAY: 1, REW: 2, FFWD: 3, STOP: 4, PAUSE: 5, EJECT: 6 };
-const B = { COUNTER: 0, PATCHBAY: 1, DOOR: 2, PUNCH: 99 };
+const B = { COUNTER: 0, PATCHBAY: 1, DOOR: 2, RESET: 3, PUNCH: 99 };
 const T = { STOP: 0, PLAY: 1, RECORD: 2, REW: 3, FFWD: 4 };
 const REC_DIRECT = 0, REC_SAFE = 1, DBX_SYNC = 0, DBX_ON = 1;
 const NUM_CTLS = 49, ST56_LEVEL = 36, CH_CTLS = 9;
@@ -75,6 +75,7 @@ function buildWidgets() {
   add(JACK, IN.GUITAR, 535, 390, 34, 34);
   add(KNOB, GUITAR_TRIM, 605, 390, 42, 42, 2);
   add(BUTTON_W, B.PATCHBAY, 1390, 390, 150, 34);
+  add(BUTTON_W, B.RESET, 1288, 390, 24, 24);
   const jack = (out, id, x, y) => add(JACK, id, x, y, 30, 30, 0, out);
   jack(false, IN.SUB_L, 228, 446); jack(false, IN.SUB_R, 290, 446);
   jack(true, OUT.SYNC, 379, 446);
@@ -90,7 +91,7 @@ function buildWidgets() {
 }
 
 export class Panel {
-  // hooks: setCtl(i, v), send(cmd), eject(), patchBay(), jackClick(out, id, clientX, clientY),
+  // hooks: setCtl(i, v), send(cmd), eject(), patchBay(), factoryReset(), jackClick(out, id, clientX, clientY),
   //        tapeMenu(clientX, clientY), jackInfo(out, id) -> {label, live, text}, helpers: {eqDb, trimDb}
   constructor(canvas, hooks, { defaults, version = '' } = {}) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.hooks = hooks; this.version = version;
@@ -277,6 +278,9 @@ export class Panel {
     t(514, 395, 'GUITAR IN', 11, 1);
     t(640, 395, 'TRIM', 10, 0);
     t(760, 395, 'rear panel  ·  click any jack to patch it', 11, 0, 0x9fb7ca, false);
+    // The paper-clip hole.
+    t(1272, 394, 'RESET', 10, 1);
+    this.disc(1288, 390, 8, 0x8fa3b5); this.disc(1288, 390, 6, 0x1a2531); this.disc(1288, 390, 3, 0x05070a);
     const two = (x, a, bb) => { t(x, 473, a, 10, 0.5); t(x, 486, bb, 10, 0.5); };
     t(228, 480, 'L', 10, 0.5); two(260, 'SUB', 'IN'); t(290, 480, 'R', 10, 0.5);
     two(379, 'SYNC', 'OUT');
@@ -388,6 +392,7 @@ export class Panel {
     if (w.kind === BUTTON_W) {
       if (w.id === B.COUNTER) return 'Reset the tape counter';
       if (w.id === B.DOOR) return 'Cassette door: click for tape options';
+      if (w.id === B.RESET) return 'Factory reset: poke the hole (it asks first; tapes are kept)';
       if (w.id === B.PUNCH) return 'Footswitch: the F key punches in and out';
       return '';
     }
@@ -604,6 +609,7 @@ export class Panel {
         if (w.id === B.COUNTER) { this.pressedKey = 100; this.send(CMD.COUNTER_RESET); cv.setPointerCapture(e.pointerId); }
         else if (w.id === B.PATCHBAY) this.hooks.patchBay();
         else if (w.id === B.DOOR) this.hooks.tapeMenu(e.clientX, e.clientY);
+        else if (w.id === B.RESET) { if (e.button === 0) this.hooks.factoryReset(); }
         else { if (this.status[0] === T.PLAY) this.noteIfUnarmed(); this.send(CMD.PUNCH_TOGGLE); }
       }
     });

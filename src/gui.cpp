@@ -25,7 +25,7 @@ constexpr double VX = 108, VY = 362, VW = 1424, VH = 948;   // visible part of t
 
 enum Kind { KNOB, FADER_W, TRIM_W, SWITCH_V, SWITCH_H, PUSH, KEY, JACK, PITCH_W, BUTTON_W };
 enum KeyId { K_RECORD, K_PLAY, K_REW, K_FFWD, K_STOP, K_PAUSE, K_EJECT, NUM_KEYS };
-enum ButtonId { B_COUNTER, B_PATCHBAY, B_DOOR };
+enum ButtonId { B_COUNTER, B_PATCHBAY, B_DOOR, B_RESET };
 
 struct Widget {
     Kind kind;
@@ -152,11 +152,16 @@ void saveSettings() {
     g_key_file_free(k);
 }
 
-std::string loadSettings() {
+// What is plugged into each jack, as the app comes out of the box.
+void defaultSources() {
     for (int i = 0; i < NUM_IN; ++i) {
         app->sourceKind[i] = i <= IN_XLR_R ? SRC_MIC : i == IN_GUITAR ? SRC_INSTRUMENT : SRC_LINE;
         app->trimDb[i] = 0;
     }
+}
+
+std::string loadSettings() {
+    defaultSources();
     std::string tapePath;
     GKeyFile* k = g_key_file_new();
     if (g_key_file_load_from_file(k, configPath().c_str(), G_KEY_FILE_NONE, nullptr)) {
@@ -551,6 +556,42 @@ void autoPatch() {
                 pick(app->audio.sinks(), defaultDevice("@DEFAULT_AUDIO_SINK@")));
 }
 
+// Back to the out-of-the-box state: every control, the setup and the patching.
+// Saved tapes are left alone; the one in the deck is saved and a blank C-60 goes in.
+void factoryReset(bool repatch) {
+    newTape(60);
+    for (int i = 0; i < NUM_CTLS; ++i) app->ctl.set(i, ctlDefault(i));
+    app->ctl.set(POWER, 1);
+    defaultSources();
+    applyInputGains();
+    app->latencyOffsetMs = 0;
+    app->sinceLatency = 1e9;
+    app->noTrackNote = 0;
+    if (app->audio.running()) {
+        for (int i = 0; i < NUM_IN; ++i) app->audio.disconnectAll(true, i);
+        for (int i = 0; i < NUM_OUT; ++i) app->audio.disconnectAll(false, i);
+        if (repatch) autoPatch();
+        rememberPatch();
+    } else {
+        for (auto& p : app->patchIn) p.clear();
+        for (auto& p : app->patchOut) p.clear();
+    }
+    saveSettings();
+}
+
+void factoryResetDialog() {
+    GtkWidget* d = gtk_message_dialog_new(GTK_WINDOW(app->window), GTK_DIALOG_MODAL, GTK_MESSAGE_WARNING,
+                                          GTK_BUTTONS_NONE, "Factory reset?");
+    gtk_message_dialog_format_secondary_text(GTK_MESSAGE_DIALOG(d), "%s",
+        "Every knob, fader and switch, the patching and all setup go back to how they were out of the box, "
+        "and a new blank C-60 goes in the deck.\n\nYour recorded tapes are kept.");
+    gtk_dialog_add_buttons(GTK_DIALOG(d), "_Cancel", GTK_RESPONSE_CANCEL, "_Reset", GTK_RESPONSE_ACCEPT, nullptr);
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
+    const int r = gtk_dialog_run(GTK_DIALOG(d));
+    gtk_widget_destroy(d);
+    if (r == GTK_RESPONSE_ACCEPT) factoryReset(true);
+}
+
 void patchBayDialog() {
     if (!app->audio.running()) { message("No audio server", "PipeWire (or JACK) is not running."); return; }
     GtkWidget* d = gtk_dialog_new_with_buttons("Patch bay", GTK_WINDOW(app->window), GTK_DIALOG_MODAL, "_Close",
@@ -672,6 +713,7 @@ void guideDialog() {
             "MONITOR: press L-R, turn the monitor knob up. To hear the tape while overdubbing, set the small "
             "switch to TAPE CUE, press the lowest MONITOR button and use the EFFECT 2/TAPE CUE knobs.\n\n"
             "BOUNCE: INPUT to TAPE, PAN to one side, set the destination track to that side (L or R), record.\n\n"
+            "RESET: the small hole on the rear strip is a factory reset. It asks first; saved tapes are kept.\n\n"
             "EJECT: exports the stereo mix.\n\n"
             "KEYS: Space play/stop · R record · P pause · Left/Right wind · F punch in/out (footswitch) · E eject.");
 }
@@ -724,6 +766,7 @@ void buildWidgets() {
     w.push_back({JACK, IN_GUITAR, 535, 390, 34, 34});
     w.push_back({KNOB, GUITAR_TRIM, 605, 390, 42, 42, 2});
     w.push_back({BUTTON_W, B_PATCHBAY, 1390, 390, 150, 34});
+    w.push_back({BUTTON_W, B_RESET, 1288, 390, 24, 24});
 
     auto jack = [&](bool out, int id, double x, double y) { w.push_back({JACK, id, x, y, 30, 30, 0, out}); };
     jack(false, IN_SUB_L, 228, 446); jack(false, IN_SUB_R, 290, 446);
@@ -914,6 +957,11 @@ void drawStaticPanel(cairo_t* cr) {
     text(cr, 514, 395, "GUITAR IN", 11, 1);
     text(cr, 640, 395, "TRIM", 10, 0);
     text(cr, 760, 395, "rear panel  ·  click any jack to patch it", 11, 0, 0x9fb7ca, false);
+    // The paper-clip hole.
+    text(cr, 1272, 394, "RESET", 10, 1);
+    disc(cr, 1288, 390, 8, 0x8fa3b5);
+    disc(cr, 1288, 390, 6, 0x1a2531);
+    disc(cr, 1288, 390, 3, 0x05070a);
 
     // hump legends
     auto two = [&](double x, const char* a, const char* b) { text(cr, x, 473, a, 10, 0.5); text(cr, x, 486, b, 10, 0.5); };
@@ -1092,6 +1140,7 @@ std::string describe(const Widget& w) {
     if (w.kind == BUTTON_W) {
         if (w.id == B_COUNTER) return "Reset the tape counter";
         if (w.id == B_DOOR) return "Cassette door: click for tape options";
+        if (w.id == B_RESET) return "Factory reset: poke the hole (it asks first; tapes are kept)";
         if (w.id == 99) return "Footswitch: the F key punches in and out";
         return "";
     }
@@ -1366,6 +1415,7 @@ gboolean onPress(GtkWidget*, GdkEventButton* ev, gpointer) {
         if (w.id == B_COUNTER) { app->pressedKey = 100; app->engine->send(CMD_COUNTER_RESET); }
         else if (w.id == B_PATCHBAY) patchBayDialog();
         else if (w.id == B_DOOR) tapeMenu(reinterpret_cast<GdkEvent*>(ev));
+        else if (w.id == B_RESET) { if (ev->button == 1) factoryResetDialog(); }
         else {
             if (app->engine->status.transport == T_PLAY) noteIfUnarmed();
             app->engine->send(CMD_PUNCH_TOGGLE);
